@@ -82,7 +82,7 @@ function AdminWorkspace({ name }: { name: string }) {
       <div className="flex items-center gap-3 px-5 py-5 border-0 border-b border-solid border-white/10">
         <img src={logo} alt="" className="w-10 h-10 bg-white rounded-full p-0.5" />
         <div className="leading-tight">
-          <div className="font-bold text-[15px]">ESSI Sindh</div>
+          <div className="font-bold text-[15px]">SESSI Sindh</div>
           <div className="text-[12px] text-white/70">Admin Panel</div>
         </div>
       </div>
