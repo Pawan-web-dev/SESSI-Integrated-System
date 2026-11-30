@@ -8,8 +8,8 @@
  */
 import type { RootState } from '@/app/store';
 
-/** Endpoints that must never show the loader (e.g. a live check while typing). Add the endpoint name here. */
-const SILENT_ENDPOINTS = new Set<string>([]);
+/** Endpoints that must never show the loader (e.g. a live check while typing, or the admin search lists, which show their own "Loading…" text). Add the endpoint name here. */
+const SILENT_ENDPOINTS = new Set<string>(['getAdminWorkers', 'getAdminEmployers']);
 
 /** What the user sees for each action; anything not listed gets "Saving…" / "Loading…". */
 const LABELS: Record<string, string> = {
