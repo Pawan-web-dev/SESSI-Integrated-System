@@ -30,15 +30,21 @@ export function ApplicationTimeline({ application, hideStages = false }: { appli
       )}
       <div className="tl-log">
         <h4>
-          Activity log <span className="font-normal text-[#5b6b60]">{'(last updated ' + (last ? formatDateTime(last.at) : '-') + ')'}</span>
+          Activity log
+          <span>{'Last updated ' + (last ? formatDateTime(last.at) : '-')}</span>
         </h4>
-        {events.map((e, i) => (
-          <div key={i} className="tl-ev">
-            <b>{e.label}</b>
-            {' — ' + formatDateTime(e.at)}
-            {e.note ? <small>{e.note}</small> : null}
-          </div>
-        ))}
+        {events.length === 0 ? <p className="tl-empty">No activity yet.</p> : null}
+        <ul className="tl-evs">
+          {events.map((e, i) => (
+            <li key={i} className={'tl-ev' + (i === 0 ? ' latest' : '')}>
+              <div className="tl-ev-head">
+                <b>{e.label}</b>
+                <time>{formatDateTime(e.at)}</time>
+              </div>
+              {e.note ? <div className="tl-ev-note">{e.note}</div> : null}
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   );
