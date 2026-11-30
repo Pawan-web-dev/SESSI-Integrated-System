@@ -8,8 +8,12 @@
  */
 import type { RootState } from '@/app/store';
 
-/** Endpoints that must never show the loader (e.g. a live check while typing, or the admin search lists, which show their own "Loading…" text). Add the endpoint name here. */
-const SILENT_ENDPOINTS = new Set<string>(['getAdminWorkers', 'getAdminEmployers']);
+/** Endpoints that must never show the loader (e.g. a live check while typing). Add the endpoint name here. */
+const SILENT_ENDPOINTS = new Set<string>([]);
+
+/** Search lists: silent only while the user is typing a search text; first loads, filters and paging still show the loader. */
+const SILENT_WHILE_SEARCHING = new Set<string>(['getAdminWorkers', 'getAdminEmployers']);
+const isSearching = (args: unknown) => typeof args === 'object' && args !== null && typeof (args as { q?: unknown }).q === 'string' && (args as { q: string }).q.trim() !== '';
 
 /** What the user sees for each action; anything not listed gets "Saving…" / "Loading…". */
 const LABELS: Record<string, string> = {
@@ -62,7 +66,7 @@ export function selectLoading(state: RootState): LoadingInfo {
   };
 
   for (const q of Object.values(state.api.queries)) {
-    if (q && q.status === 'pending' && q.data === undefined) consider(q.endpointName, q.startedTimeStamp, 'Loading…');
+    if (q && q.status === 'pending' && q.data === undefined && !(SILENT_WHILE_SEARCHING.has(q.endpointName) && isSearching(q.originalArgs))) consider(q.endpointName, q.startedTimeStamp, 'Loading…');
   }
   for (const m of Object.values(state.api.mutations)) {
     if (m && m.status === 'pending') consider(m.endpointName, m.startedTimeStamp, 'Saving…');

@@ -8,6 +8,7 @@ import { PortalHeader } from '@/components/layout/PortalHeader';
 import { PortalPage } from '@/components/layout/PortalPage';
 import { Alert } from '@/components/ui/Alert';
 import { adminSignedOut } from '@/features/auth/authSlice';
+import { useGlobalLoader } from '@/features/loader/useGlobalLoader';
 import { errorMessage } from '@/services/api/errors';
 import type { ApplicationStatus } from '@/services/api/types';
 import { useGetAdminDashboardQuery, useGetApplicationsQuery } from '../adminApi';
@@ -61,6 +62,14 @@ function AdminWorkspace({ name }: { name: string }) {
   const dispatch = useAppDispatch();
   const section = useAppSelector((s) => s.admin.section);
   const [menuOpen, setMenuOpen] = useState(false);
+  // brief global loader when switching sections, so every click gives feedback even when the data is already cached
+  const [switching, setSwitching] = useState(false);
+  useGlobalLoader(switching, 'Loading…');
+  useEffect(() => {
+    if (!switching) return;
+    const t = window.setTimeout(() => setSwitching(false), 300);
+    return () => window.clearTimeout(t);
+  }, [switching]);
   const [today] = useState(() => new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
   const { data: stats } = useGetAdminDashboardQuery(undefined, { pollingInterval: 60000 });
   const badges: Partial<Record<AdminSection, number>> = { registrations: stats?.pending_applications, changes: stats?.pending_change_requests };
@@ -71,6 +80,7 @@ function AdminWorkspace({ name }: { name: string }) {
     dispatch(adminSignedOut());
   };
   const pick = (key: AdminSection) => {
+    if (key !== section) setSwitching(true);
     dispatch(sectionChanged(key));
     setMenuOpen(false);
     window.scrollTo(0, 0);
