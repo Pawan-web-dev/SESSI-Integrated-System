@@ -60,3 +60,31 @@ class EligibilityOut(BaseModel):
     employers: list[EligibleEmployer]
     last_paid_month: str | None = Field(description='Latest month with a paid contribution for this worker (YYYY-MM)', examples=['2026-10'])
     family: list[FamilyMember] = Field(description='Family members (only when the worker is looked up)')
+
+
+class PartnerEmployeeOut(BaseModel):
+    """One employment record for HIMS. No wages, bank account or photo."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    worker_no: str | None
+    worker_no_digits: str | None
+    full_name: str
+    father_name: str
+    gender: str
+    cnic: str | None
+    date_of_birth: date | None
+    mobile: str
+    designation: str
+    employment_type: str
+    date_joined: date | None
+    status: str
+    employer_name: str
+    created_at: datetime
+
+
+class PartnerEmployeePage(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: list[PartnerEmployeeOut]
