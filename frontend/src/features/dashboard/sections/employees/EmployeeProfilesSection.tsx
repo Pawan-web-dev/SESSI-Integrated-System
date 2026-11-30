@@ -93,6 +93,24 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
             </div>
           </div>
         </>) : null}
+        {v.pRev ? (<>
+          <div role={"alertdialog"} className="mt-3 bg-[#e8f6ec] border border-solid border-[#b6dfc3] rounded-[10px] p-4">
+            <div className="font-bold text-essi-dark">
+              {"Revert separation of "}{v.pName}{"?"}
+            </div>
+            <p className="mt-1.5 mx-0 mb-3 text-[14px] text-essi-dark">
+              {"The employee will be marked Active again and counted in future contributions."}
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              <button onClick={v.revOk} className="min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] font-semibold bg-essi-green text-white border-0">
+                {"Revert separation"}
+              </button>
+              <button onClick={v.closeP} className="min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] font-semibold bg-white text-essi-green border border-solid border-essi-green">
+                {"Cancel"}
+              </button>
+            </div>
+          </div>
+        </>) : null}
         <div className="mt-3.5 bg-white border border-solid border-essi-line rounded-lg">
           <div className="py-2.5 px-3.5 bg-[#eaf6ee] border-b border-b-essi-line">
             <button onClick={v.goReg} className="min-h-[44px] py-0 px-4 border-0 rounded-lg bg-essi-green text-white text-[14px]">
@@ -251,7 +269,8 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                     </button>
                   </td>
                   <td className="p-2.5 border border-solid border-[#e6e2c4] text-[13px] text-center">
-                    <button onClick={e.sp} aria-label={"Separation"} className="min-w-[44px] min-h-[44px] border-0 bg-transparent text-essi-dark">
+                    {e.canSp ? (<>
+                      <button onClick={e.sp} aria-label={"Separation"} className="min-w-[44px] min-h-[44px] border-0 bg-transparent text-essi-dark">
                       <svg width={"18"} height={"18"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} aria-hidden={"true"}>
                         <circle cx={"9"} cy={"8"} r={"4"}>
                         </circle>
@@ -259,6 +278,17 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                         </path>
                       </svg>
                     </button>
+                    </>) : null}
+                    {e.canRev ? (<>
+                      <button onClick={e.rv} aria-label={"Revert separation"} title={"Revert separation"} className="min-w-[44px] min-h-[44px] border-0 bg-transparent text-essi-dark">
+                        <svg width={"18"} height={"18"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
+                          <path d={"M9 14L4 9l5-5"}>
+                          </path>
+                          <path d={"M4 9h10a6 6 0 010 12h-3"}>
+                          </path>
+                        </svg>
+                      </button>
+                    </>) : null}
                   </td>
                   <td className="p-2.5 border border-solid border-[#e6e2c4] text-center text-[20px]" style={{color: e.col}}>
                     {e.canTg ? (<>
