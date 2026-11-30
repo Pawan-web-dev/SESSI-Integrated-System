@@ -4,6 +4,7 @@
  *       (uploaded to the server) -> 3 contact & location -> 4 review -> submit.
  * All wizard state is in Redux (../registrationSlice.ts); the markup is in RegistrationView.tsx and ./steps/.
  */
+import { DIVISION_NAMES, SINDH_DIVISIONS, divisionOf } from '../sindhDivisions';
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { config } from '@/config/env';
@@ -16,7 +17,7 @@ import {
 } from '../registrationSlice';
 import { RegistrationView } from './RegistrationView';
 
-const FIELDS = ['an', 'ac', 'am', 'ae', 'ap', 'ap2', 'otpM', 'otpE', 'en', 'ba', 'bt', 'ind', 'dist', 'secp', 'ntn', 'srb', 'gps', 'pn', 'pd', 'pm', 'pe', 'ph', 'wk', 'st'];
+const FIELDS = ['an', 'ac', 'am', 'ae', 'ap', 'ap2', 'otpM', 'otpE', 'en', 'ba', 'bt', 'ind', 'div', 'dist', 'secp', 'ntn', 'srb', 'gps', 'pn', 'pd', 'pm', 'pe', 'ph', 'wk', 'st'];
 const BOOLS = ['agree', 'decl'];
 const DOCS: [string, string, boolean, string][] = [['secp', 'SECP Certificate', true, 'Required'], ['ntn', 'NTN', true, 'Required'], ['srb', 'SRB Registration', true, 'Required'], ['elec', 'Electricity Bill', true, 'Required'], ['gas', 'Gas Bill', false, 'If applicable'], ['deed', 'Partnership Deed', false, 'Where applicable'], ['cnic', 'Proprietor/Employer CNIC', true, 'Required'], ['bank', 'Bank Details', true, 'Required'], ['logo', 'Company Logo', false, 'Where applicable'], ['contact', 'Contact Numbers & Email Address', true, 'Required']];
 const STEPS = [['Business Information', 'Provide your business details'], ['Document Upload', 'Upload mandatory documents'], ['Contact & Location', 'Add contact information'], ['Review & Submit', 'Verify and submit your registration']];
@@ -45,7 +46,7 @@ type Fields = Record<string, FieldValue>;
 const str = (f: Fields, k: string) => String(f[k] ?? '').trim();
 const bad = (f: Fields, k: string) => !str(f, k);
 const STEP_FIELDS: Record<number, string[]> = {
-  1: ['en', 'ba', 'bt', 'ind', 'dist', 'secp', 'ntn', 'srb', 'gps'],
+  1: ['en', 'ba', 'bt', 'ind', 'div', 'dist', 'secp', 'ntn', 'srb', 'gps'],
   3: ['pn', 'pd', 'pm', 'pe', 'ph', 'wk', 'st'],
 };
 
@@ -178,6 +179,7 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
   };
 
   const dir = directorateFor(directorates, str(f, 'dist'));
+  const division = str(f, 'div') || divisionOf(str(f, 'dist'));
   const industry = industries.find((i) => i.code === f.ind);
   const anyUploading = Object.keys(uploading).length > 0;
   const out: Any = {
@@ -191,13 +193,20 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     appNo: '',
     directorate: dir ? `${dir.name} (code ${dir.code})` : f.dist ? 'No Directorate for this district' : 'Select a district first',
     industries, einHint: EIN_FORMAT_HINT,
-    districts: directorates.flatMap((d) => d.districts).sort((a, b) => a.localeCompare(b)),
+    divisions: DIVISION_NAMES,
+    // districts of the chosen division that ESSI serves
+    districts: (SINDH_DIVISIONS[division] ?? []).filter((d) => directorates.some((x) => x.districts.includes(d))),
+    pickDiv: (value: string) => {
+      setF('div', value);
+      if (divisionOf(str(f, 'dist')) !== value) setF('dist', '');
+    },
     pickDist: (value: string) => setF('dist', value),
   };
   FIELDS.forEach((k) => {
     out['v_' + k] = f[k] ?? '';
     out['h_' + k] = (e: Any) => setF(k, e.target.value);
   });
+  out.v_div = division;
   BOOLS.forEach((k) => {
     out['v_' + k] = !!f[k];
     out['h_' + k] = (e: Any) => setF(k, e.target.checked);
@@ -231,7 +240,7 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
   });
   const rows = [
     ['Applicant', f.an], ['CNIC', f.ac], ['Mobile (verified)', f.am], ['Email (verified)', f.ae], ['Employer name', f.en], ['Business type', f.bt],
-    ['Industry classification', industry ? `${industry.name} (code ${industry.code})` : ''], ['Business address', f.ba], ['District / Province', (f.dist || '') + ', Sindh'],
+    ['Industry classification', industry ? `${industry.name} (code ${industry.code})` : ''], ['Business address', f.ba], ['District / Province', (f.dist || '') + (division ? ', ' + division + ' Division' : '') + ', Sindh'],
     ['Directorate', dir ? `${dir.name} (code ${dir.code})` : ''], ['SECP certificate no.', f.secp], ['NTN', f.ntn], ['SRB registration no.', f.srb], ['GPS location', f.gps],
     ['Documents uploaded', DOCS.filter((d) => docs[d[0]]).map((d) => d[1]).join(', ') || 'None'],
     ['Contact person', (f.pn || '') + ', ' + (f.pd || '')], ['Contact mobile / email', (f.pm || '') + ' / ' + (f.pe || '')],

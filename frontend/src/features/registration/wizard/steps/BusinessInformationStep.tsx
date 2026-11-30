@@ -113,13 +113,22 @@ export function BusinessInformationStep({ v }: ViewProps) {
             </span>
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
+            <label htmlFor={"div"} className="font-semibold text-ink">
+              {"Division "}
+              <span className="text-[#d00]">
+                {"*"}
+              </span>
+            </label>
+            <SearchableSelect id={"div"} value={v.v_div} onChange={v.pickDiv} options={v.divisions} placeholder={"Select Division"} searchPlaceholder={"Search division…"} />
+          </div>
+          <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"dist"} className="font-semibold text-ink">
               {"District "}
               <span className="text-[#d00]">
                 {"*"}
               </span>
             </label>
-            <SearchableSelect id={"dist"} value={v.v_dist} onChange={v.pickDist} options={v.districts} placeholder={"Select District"} searchPlaceholder={"Search district…"} />
+            <SearchableSelect id={"dist"} value={v.v_dist} onChange={v.pickDist} options={v.districts} placeholder={v.v_div ? "Select District" : "Select a division first"} searchPlaceholder={"Search district…"} disabled={!v.v_div} />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"ntn"} className="font-semibold text-ink">

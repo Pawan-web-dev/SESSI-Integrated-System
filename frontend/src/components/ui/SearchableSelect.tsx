@@ -8,10 +8,11 @@ interface SearchableSelectProps {
   /** shown on the closed field while nothing is chosen */
   placeholder: string;
   searchPlaceholder?: string;
+  disabled?: boolean;
 }
 
 /** Form dropdown with a search box inside: type to narrow the list, click (or press Enter) to choose. */
-export function SearchableSelect({ id, value, onChange, options, placeholder, searchPlaceholder = 'Search…' }: SearchableSelectProps) {
+export function SearchableSelect({ id, value, onChange, options, placeholder, searchPlaceholder = 'Search…', disabled = false }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState('');
   const root = useRef<HTMLDivElement>(null);
@@ -40,10 +41,11 @@ export function SearchableSelect({ id, value, onChange, options, placeholder, se
       <button
         id={id}
         type="button"
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit] text-left flex items-center justify-between gap-2 cursor-pointer"
+        className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit] text-left flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed disabled:bg-[#f0f0f0]"
       >
         <span className={value ? 'truncate' : 'truncate text-[#757575]'}>{value || placeholder}</span>
         <span aria-hidden="true" className="text-[11px] text-[#555]">▾</span>
@@ -73,7 +75,7 @@ export function SearchableSelect({ id, value, onChange, options, placeholder, se
                 </button>
               </li>
             ))}
-            {!shown.length ? <li className="px-3 py-2 text-[13px] text-[#757575]">No matching district.</li> : null}
+            {!shown.length ? <li className="px-3 py-2 text-[13px] text-[#757575]">No matches.</li> : null}
           </ul>
         </div>
       ) : null}
