@@ -1,4 +1,5 @@
 /* Registration step 1 – business information (markup taken from the approved design). */
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import type { Any, ViewProps } from '@/types/view';
 
 export function BusinessInformationStep({ v }: ViewProps) {
@@ -118,53 +119,7 @@ export function BusinessInformationStep({ v }: ViewProps) {
                 {"*"}
               </span>
             </label>
-            <select id={"dist"} value={v.v_dist} onChange={v.h_dist} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]">
-              <option value={""}>
-                {"Select District"}
-              </option>
-              <option value={"Karachi Central"}>
-                {"Karachi Central"}
-              </option>
-              <option value={"Karachi East"}>
-                {"Karachi East"}
-              </option>
-              <option value={"Karachi South"}>
-                {"Karachi South"}
-              </option>
-              <option value={"Karachi West"}>
-                {"Karachi West"}
-              </option>
-              <option value={"Korangi"}>
-                {"Korangi"}
-              </option>
-              <option value={"Malir"}>
-                {"Malir"}
-              </option>
-              <option value={"Keamari"}>
-                {"Keamari"}
-              </option>
-              <option value={"Hyderabad"}>
-                {"Hyderabad"}
-              </option>
-              <option value={"Sukkur"}>
-                {"Sukkur"}
-              </option>
-              <option value={"Larkana"}>
-                {"Larkana"}
-              </option>
-              <option value={"Shaheed Benazirabad"}>
-                {"Shaheed Benazirabad"}
-              </option>
-              <option value={"Mirpurkhas"}>
-                {"Mirpurkhas"}
-              </option>
-              <option value={"Thatta"}>
-                {"Thatta"}
-              </option>
-              <option value={"Jamshoro"}>
-                {"Jamshoro"}
-              </option>
-            </select>
+            <SearchableSelect id={"dist"} value={v.v_dist} onChange={v.pickDist} options={v.districts} placeholder={"Select District"} searchPlaceholder={"Search district…"} />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"ntn"} className="font-semibold text-ink">

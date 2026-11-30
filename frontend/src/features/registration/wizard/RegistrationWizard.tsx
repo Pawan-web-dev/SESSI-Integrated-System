@@ -191,6 +191,8 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     appNo: '',
     directorate: dir ? `${dir.name} (code ${dir.code})` : f.dist ? 'No Directorate for this district' : 'Select a district first',
     industries, einHint: EIN_FORMAT_HINT,
+    districts: directorates.flatMap((d) => d.districts).sort((a, b) => a.localeCompare(b)),
+    pickDist: (value: string) => setF('dist', value),
   };
   FIELDS.forEach((k) => {
     out['v_' + k] = f[k] ?? '';
