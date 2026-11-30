@@ -117,7 +117,7 @@ function WorkerList() {
         ) : null}
       </div>
       <Alert kind="error" message={error ? errorMessage(error) : ''} />
-      <WorkersTable rows={data?.items ?? []} onOpen={(id) => dispatch(workerOpened(id))} />
+      {data || !isFetching ? <WorkersTable rows={data?.items ?? []} onOpen={(id) => dispatch(workerOpened(id))} /> : <p className="text-ink-muted">Loading…</p>}
       {total > PAGE ? (
         <div className="flex items-center justify-end gap-3 mt-4 text-[13px]">
           <button className={BTN_GHOST} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
