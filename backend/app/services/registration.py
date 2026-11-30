@@ -89,6 +89,19 @@ def _next_app_no(db: Session) -> str:
             return app_no
 
 
+def identity_exists(db: Session, cnic: str, email: str) -> tuple[bool, bool]:
+    """Whether a CNIC / e-mail already belongs to a registered employer account (rejected applicants may register again)."""
+    formatted = format_cnic(cnic or '')
+    mail = (email or '').strip().lower()
+
+    def taken(column, value) -> bool:
+        if not value:
+            return False
+        return any(u.employer.status != REJECTED for u in db.scalars(select(EmployerUser).where(column == value)).all())
+
+    return taken(EmployerUser.cnic, formatted), taken(EmployerUser.email, mail)
+
+
 def submit_registration(db: Session, data: RegistrationIn) -> RegistrationApplication:
     token = decode_token(data.contact_token, 'contact')
     mobile = format_mobile(data.mobile)

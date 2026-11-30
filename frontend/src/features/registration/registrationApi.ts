@@ -20,6 +20,10 @@ export const registrationApi = baseApi.injectEndpoints({
         return { url: '/registrations/documents', method: 'POST', body };
       },
     }),
+    /** Is this CNIC / e-mail already registered? Used while the applicant types. */
+    checkIdentity: build.mutation<{ cnic_exists: boolean; email_exists: boolean }, { cnic: string; email: string }>({
+      query: (body) => ({ url: '/registrations/identity-check', method: 'POST', body }),
+    }),
     submitRegistration: build.mutation<Application, RegistrationRequest>({
       query: (body) => ({ url: '/registrations', method: 'POST', body }),
       invalidatesTags: ['Applications', 'Outbox'],
@@ -27,7 +31,7 @@ export const registrationApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSendContactCodesMutation, useVerifyContactMutation, useUploadDocumentMutation, useSubmitRegistrationMutation } = registrationApi;
+export const { useSendContactCodesMutation, useVerifyContactMutation, useUploadDocumentMutation, useSubmitRegistrationMutation, useCheckIdentityMutation } = registrationApi;
 
 /** The last application submitted in this browser, so the status page can track it. */
 const LAST_KEY = 'essi:lastApplication';
