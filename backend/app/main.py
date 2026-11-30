@@ -10,6 +10,8 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.create_admin import ensure_first_admin
+from app.db.session import SessionLocal
+from app.services.master_data import load_master_data
 from app.services.delivery import DeliveryWorker
 from app.services.errors import ServiceError
 
@@ -19,6 +21,12 @@ log = logging.getLogger('uvicorn.error')
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    try:  # add any missing Directorates / districts / industries (safe to repeat)
+        with SessionLocal() as db:
+            load_master_data(db)
+            db.commit()
+    except Exception as exc:  # noqa: BLE001 – e.g. tables not created yet (run: alembic upgrade head)
+        log.warning('Could not load the master data: %s', exc)
     try:
         message = ensure_first_admin()
         if message:
