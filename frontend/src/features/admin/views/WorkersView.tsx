@@ -7,7 +7,7 @@ import type { AdminWorker } from '@/services/api/types';
 import { workerNoDigits } from '@/utils/format';
 import { useGetAdminEmployersQuery, useGetAdminWorkersQuery } from '../adminApi';
 import { employerOpened, workerOpened } from '../adminSlice';
-import { Avatar, Badge, BTN_GHOST, Empty, FilterSelect, LINK, Panel, SearchBox, TABLE, TD, TH } from '../components/ui';
+import { Avatar, Badge, BTN_GHOST, Empty, FilterSelect, LINK, Panel, SearchBox, SearchableSelect, TABLE, TD, TH } from '../components/ui';
 import { WorkerDetail } from './WorkerDetail';
 
 const PAGE = 25;
@@ -107,7 +107,7 @@ function WorkerList() {
     <Panel>
       <div className="flex flex-wrap gap-3 mb-4">
         <SearchBox value={q} onChange={(v) => { setQ(v); setPage(0); }} placeholder="Search by name, father’s name, CNIC, worker no. or establishment" />
-        <FilterSelect label="Company" value={employerId} onChange={(v) => { setEmployerId(v); setPage(0); }} options={companyOptions} />
+        <SearchableSelect label="Company" placeholder="Search company by name…" value={employerId} onChange={(v) => { setEmployerId(v); setPage(0); }} options={companyOptions} />
         <FilterSelect label="Status" value={status} onChange={(v) => { setStatus(v); setPage(0); }} options={[['', 'All statuses'], ['Active', 'Active'], ['Inactive', 'Inactive'], ['Separated', 'Separated']]} />
         <span className="self-center text-[13px] text-ink-muted">{isFetching ? 'Loading…' : `${total} employee(s)`}</span>
         {employerId || status || q ? (

@@ -1,5 +1,5 @@
 /** Small building blocks shared by the admin workspace screens (cards, badges, icons, search box). */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export const ICON = {
   dashboard: 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',
@@ -109,6 +109,64 @@ export function FilterSelect({ value, onChange, options, label }: { value: strin
         </option>
       ))}
     </select>
+  );
+}
+
+/** Dropdown with a search box inside: type to narrow the options, click one to pick it. */
+export function SearchableSelect({ value, onChange, options, label, placeholder = 'Search…' }: { value: string; onChange: (v: string) => void; options: [string, string][]; label: string; placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  const selected = options.find(([v]) => v === value)?.[1] ?? options[0]?.[1] ?? '';
+  const shown = options.filter(([, l]) => l.toLowerCase().includes(term.trim().toLowerCase()));
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setTerm('');
+  };
+  const pick = (v: string) => {
+    onChange(v);
+    close();
+  };
+
+  return (
+    <div ref={root} className="relative min-w-[220px]" onKeyDown={(e) => e.key === 'Escape' && close()}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="w-full min-h-[42px] px-3 border border-solid border-essi-input rounded-lg text-[14px] bg-white text-left flex items-center justify-between gap-2 cursor-pointer"
+      >
+        <span className="truncate">{selected}</span>
+        <span aria-hidden="true" className="text-ink-muted text-[11px]">▾</span>
+      </button>
+      {open ? (
+        <div className="absolute z-30 mt-1 w-[320px] max-w-[90vw] bg-white border border-solid border-essi-input rounded-lg shadow-lg p-2">
+          <input autoFocus type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder={placeholder} aria-label={`Search ${label.toLowerCase()}`} className="w-full min-h-[38px] px-3 mb-1 border border-solid border-essi-input rounded-md text-[14px] box-border" />
+          <ul role="listbox" aria-label={label} className="list-none m-0 p-0 max-h-[260px] overflow-y-auto">
+            {shown.map(([v, l]) => (
+              <li key={v} role="option" aria-selected={v === value}>
+                <button type="button" onClick={() => pick(v)} className={'w-full text-left px-3 py-2 rounded-md border-0 text-[14px] cursor-pointer hover:bg-essi-mint ' + (v === value ? 'bg-essi-mint font-semibold' : 'bg-transparent')}>
+                  {l}
+                </button>
+              </li>
+            ))}
+            {!shown.length ? <li className="px-3 py-2 text-[13px] text-ink-muted">No matching company.</li> : null}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
