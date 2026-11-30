@@ -18,7 +18,7 @@ def list_employees(db: Session, actor: str, limit: int, offset: int, status: str
         'id': e.id, 'worker_no': e.worker_no, 'worker_no_digits': e.worker_no_digits, 'full_name': e.full_name,
         'father_name': e.father_name, 'gender': e.gender, 'cnic': e.cnic, 'date_of_birth': e.date_of_birth,
         'mobile': e.mobile, 'designation': e.designation, 'employment_type': e.employment_type, 'date_joined': e.date_joined,
-        'status': e.status, 'employer_name': emp.name, 'created_at': e.created_at,
+        'status': e.status, 'employer_name': emp.name, 'employer_city': emp.district, 'employer_address': emp.address, 'created_at': e.created_at,
     } for e, emp in rows]
     audit(db, actor, 'employees.listed', 'employee', 'bulk', {'limit': limit, 'offset': offset, 'returned': len(items)})
     db.commit()

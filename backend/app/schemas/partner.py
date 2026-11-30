@@ -80,6 +80,8 @@ class PartnerEmployeeOut(BaseModel):
     date_joined: date | None
     status: str
     employer_name: str
+    employer_city: str
+    employer_address: str
     created_at: datetime
 
 
