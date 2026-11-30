@@ -14,11 +14,11 @@ DIRECTORATES: list[tuple[str, str, list[str]]] = [
     ('102', 'City Directorate', ['Karachi South', 'Karachi Central']),
     ('103', 'SITE East Directorate', ['Karachi East']),
     ('104', 'SITE West Directorate', ['Karachi West', 'Keamari']),
-    ('201', 'Hyderabad Directorate', ['Hyderabad', 'Jamshoro', 'Thatta']),
-    ('202', 'Mirpurkhas Directorate', ['Mirpurkhas']),
-    ('203', 'Shaheed Benazirabad Directorate', ['Shaheed Benazirabad']),
-    ('204', 'Sukkur Directorate', ['Sukkur']),
-    ('205', 'Larkana Directorate', ['Larkana']),
+    ('201', 'Hyderabad Directorate', ['Hyderabad', 'Jamshoro', 'Thatta', 'Sujawal', 'Badin', 'Tando Allahyar', 'Tando Muhammad Khan', 'Matiari']),
+    ('202', 'Mirpurkhas Directorate', ['Mirpurkhas', 'Umerkot', 'Tharparkar']),
+    ('203', 'Shaheed Benazirabad Directorate', ['Shaheed Benazirabad', 'Sanghar', 'Naushahro Feroze']),
+    ('204', 'Sukkur Directorate', ['Sukkur', 'Khairpur', 'Ghotki']),
+    ('205', 'Larkana Directorate', ['Larkana', 'Dadu', 'Kamber Shahdadkot', 'Jacobabad', 'Kashmore', 'Shikarpur']),
 ]
 
 INDUSTRIES: list[tuple[str, str]] = [
