@@ -47,3 +47,75 @@ def test_admin_and_employer_can_open_documents(client, admin_headers):
     assert own.status_code == 200 and own.content == PDF_BYTES
     # the first applicant's documents are not visible to this employer
     assert client.get(f'{API}/employer/documents/{secp["id"]}/file', headers=h).status_code == 404
+
+
+def test_files_live_in_the_database_not_on_one_machines_disk(client, admin_headers):
+    """Everyone sharing the database must see every upload: no bytes may depend on the uploader's disk."""
+    import shutil
+    from app.services.files import upload_root
+    client.post(f'{API}/registrations', json=registration_payload(client, 6))
+    shutil.rmtree(upload_root(), ignore_errors=True)  # a different machine has no upload folder
+    app_id = next(a['id'] for a in client.get(f'{API}/admin/applications', headers=admin_headers).json()['items'])
+    detail = client.get(f'{API}/admin/applications/{app_id}', headers=admin_headers).json()
+    secp = next(d for d in detail['documents'] if d['doc_type'] == 'secp')
+    f = client.get(f'{API}/admin/applications/{app_id}/documents/{secp["id"]}', headers=admin_headers)
+    assert f.status_code == 200 and f.content == PDF_BYTES and f.headers['x-content-type-options'] == 'nosniff'
+
+
+class FakeMinio:
+    """Stands in for the MinIO server: a dict of bucket/key -> bytes."""
+    class _Obj:
+        def __init__(self, data): self._d = data
+        def read(self): return self._d
+        def close(self): pass
+        def release_conn(self): pass
+
+    def __init__(self): self.objects = {}
+
+    def put_object(self, bucket, key, stream, length, content_type=None):
+        self.objects[(bucket, key)] = stream.read()
+
+    def get_object(self, bucket, key):
+        if (bucket, key) not in self.objects:
+            err = Exception('missing'); err.code = 'NoSuchKey'; raise err
+        return self._Obj(self.objects[(bucket, key)])
+
+
+def test_minio_backend_stores_and_serves_files(client, admin_headers, monkeypatch):
+    from app.core.config import get_settings
+    from app.services import files
+    fake = FakeMinio()
+    monkeypatch.setattr(files, '_minio', lambda: fake)
+    monkeypatch.setattr(get_settings(), 'storage_backend', 'minio')
+
+    client.post(f'{API}/registrations', json=registration_payload(client, 7))
+    assert fake.objects and all(k[1].startswith('registration/') and k[1].endswith('.pdf') for k in fake.objects)
+    assert all(v == PDF_BYTES for v in fake.objects.values())
+    app_id = next(a['id'] for a in client.get(f'{API}/admin/applications', headers=admin_headers).json()['items'])
+    detail = client.get(f'{API}/admin/applications/{app_id}', headers=admin_headers).json()
+    secp = next(d for d in detail['documents'] if d['doc_type'] == 'secp')
+    f = client.get(f'{API}/admin/applications/{app_id}/documents/{secp["id"]}', headers=admin_headers)
+    assert f.status_code == 200 and f.content == PDF_BYTES
+
+    fake.objects.clear()  # the object vanished from MinIO
+    gone = client.get(f'{API}/admin/applications/{app_id}/documents/{secp["id"]}', headers=admin_headers)
+    assert gone.status_code == 404
+
+
+def test_move_files_between_backends(client, monkeypatch):
+    from app.core.config import get_settings
+    from app.db.session import SessionLocal
+    from app.models import StoredFile, StoredFileBlob
+    from app.services import files
+    fake = FakeMinio()
+    monkeypatch.setattr(files, '_minio', lambda: fake)
+    monkeypatch.setattr(get_settings(), 'storage_backend', 'database')
+    with SessionLocal() as db:
+        stored = files.save_file(db, PDF_BYTES, 'a.pdf', '0300-0000000', 'registration')
+        db.commit()
+        assert stored.backend == 'database' and db.get(StoredFileBlob, stored.id)
+        files.move_file(db, stored, 'minio')
+        db.commit()
+        row = db.get(StoredFile, stored.id)
+        assert row.backend == 'minio' and row.storage_path.endswith('.pdf') and db.get(StoredFileBlob, stored.id) is None
+        assert files.read_file(db, row) == PDF_BYTES

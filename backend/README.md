@@ -69,8 +69,15 @@ The tests never touch Neon – they use their own temporary SQLite database.
 - `POST /registrations/documents` (multipart, needs the `contact_token`) stores one file and returns a `file_id`;
   the application sends those ids in `documents`. Only PDF, JPG and PNG are accepted – checked from the file's
   content, not its name – up to `MAX_UPLOAD_MB`.
-- Files are saved under `UPLOAD_DIR/registration/YYYY/MM/<random id>.<ext>`; the user's file name is only kept
-  in the database.
+- Files are stored in **MinIO** (`STORAGE_BACKEND=minio`): an S3-compatible file server. Start it with
+  `docker compose -f docker-compose.minio.yml up -d` on ONE machine that everyone can reach and set `MINIO_*` in
+  `.env`. The database keeps only the description (name, type, size, object key `registration/YYYY/MM/<id>.pdf`).
+  The bucket is private; files are only served through this API after the login checks.
+  Other backends: `database` (bytes in `stored_file_blobs`, no extra server) and `local` (one machine's disk –
+  never with a shared database). Each file remembers its backend, so they can be mixed.
+- Move existing files to the configured backend with `python -m app.migrate_files` (`--dry-run` first). Files that
+  are still on a developer's disk must be moved from that machine.
+  The user's file name is only kept as a label.
 - ESSI officers open them from the review window (`GET /admin/applications/{id}/documents/{doc_id}`, each view is
   written to the audit trail); employers see their own under Company Profile → Mandatory Documents
   (`GET /employer/documents/{doc_id}/file`).
@@ -132,4 +139,5 @@ The percentages and amounts are settings (`app/core/config.py`) – confirm them
 - Replace placeholder Directorate / Industry codes with SESSI's official list before issuing real numbers.
 - Fill in the SMTP and SMS gateway settings, and connect 1LINK to confirm payments
   (the `/challans/{no}/pay` endpoint is a demo stand-in).
-- Put `UPLOAD_DIR` on backed-up storage outside the web root.
+- Back up the MinIO volume (`minio_data`) together with the database, use a strong `MINIO_SECRET_KEY`, run MinIO
+  behind HTTPS (`MINIO_SECURE=true`) and never expose port 9000/9001 to the internet.

@@ -76,9 +76,29 @@ class Settings(BaseSettings):
     onelink_client_secret: str = ''
     onelink_bill_prefix: str = '1009801'
 
-    # Uploaded documents (registration). Kept on disk outside the code; back this folder up.
-    upload_dir: str = './storage/uploads'
+    # Uploaded documents (registration).
+    # minio:    bytes go to a MinIO (S3-compatible) object store that every server / developer can reach. Recommended.
+    # database: bytes are stored in the database, so every server / developer sharing it sees every file.
+    # local:    bytes are written to UPLOAD_DIR on this machine only – never use with a shared database.
+    storage_backend: str = 'database'  # minio | database | local
+    upload_dir: str = './storage/uploads'  # only used by the 'local' backend (and by python -m app.migrate_files)
+
+    # MinIO – the address must be reachable from every machine that runs this API (NOT "localhost" on a laptop
+    # when others share the database). host:port without http://
+    minio_endpoint: str = 'localhost:9000'
+    minio_access_key: str = 'sessi-minio'
+    minio_secret_key: str = 'sessi-minio-secret'
+    minio_bucket: str = 'sessi-documents'
+    minio_secure: bool = False  # true = https
     max_upload_mb: int = 5
+
+    @field_validator('storage_backend')
+    @classmethod
+    def _known_backend(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value not in ('minio', 'database', 'local'):
+            raise ValueError("STORAGE_BACKEND must be 'minio', 'database' or 'local'.")
+        return value
 
     @field_validator('database_url')
     @classmethod
@@ -97,6 +117,8 @@ class Settings(BaseSettings):
                 raise ValueError('Set JWT_SECRET to a random value of at least 32 characters in production.')
             if self.demo_mode:
                 raise ValueError('Set DEMO_MODE=false in production.')
+            if self.storage_backend == 'minio' and (self.minio_secret_key == 'sessi-minio-secret' or len(self.minio_secret_key) < 12):
+                raise ValueError('Set MINIO_SECRET_KEY to a strong value (12+ characters) in production.')
         return self
 
     @property
