@@ -12,7 +12,7 @@ from app.schemas.employer import ChangeRequestDecisionIn, ChangeRequestOut, Depe
 from app.schemas.partner import EligibilityOut, PartnerKeyCreatedOut, PartnerKeyIn, PartnerKeyOut
 from app.schemas.registration import ApplicationDetailOut, ApplicationListOut, ProgressIn, RejectIn
 from app.services import admin_overview, auth, change_requests, eligibility, employees, partner_keys, registration
-from app.services.files import file_path
+from app.services.files import file_response
 from app.services.notify import audit
 
 router = APIRouter(prefix='/admin')
@@ -131,10 +131,10 @@ def get_application(application_id: int, admin: CurrentAdmin, db: DB):
 def view_document(application_id: int, document_id: int, admin: CurrentAdmin, db: DB):
     """The uploaded file, to open in the browser (PDF / image)."""
     doc = registration.get_document(registration.get_application(db, application_id), document_id)
-    path = file_path(doc.file)
+    response = file_response(db, doc.file, doc.file_name)
     audit(db, admin_actor(admin), 'document.viewed', 'application_document', doc.id, {'doc_type': doc.doc_type})
     db.commit()
-    return FileResponse(path, media_type=doc.file.content_type, filename=doc.file_name, content_disposition_type='inline')
+    return response
 
 
 @router.post('/applications/{application_id}/progress', response_model=ApplicationDetailOut, tags=['Admin – registrations'])

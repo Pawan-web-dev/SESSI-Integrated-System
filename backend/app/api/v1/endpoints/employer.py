@@ -17,7 +17,7 @@ from app.models import OutboxMessage, RegistrationApplication
 from app.schemas.registration import ApplicationDocumentOut
 from app.services import registration
 from app.services.errors import NotFound
-from app.services.files import file_path
+from app.services.files import file_response
 from app.services.ein import describe_ein
 
 router = APIRouter(prefix='/employer')
@@ -98,7 +98,7 @@ def document_file(document_id: int, session: CurrentEmployer, db: DB):
     if not app:
         raise NotFound('Document not found.')
     doc = registration.get_document(app, document_id)
-    return FileResponse(file_path(doc.file), media_type=doc.file.content_type, filename=doc.file_name, content_disposition_type='inline')
+    return file_response(db, doc.file, doc.file_name)
 
 
 @router.get('/dashboard', response_model=DashboardOut, tags=['Employer'])
