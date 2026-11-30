@@ -5,7 +5,7 @@
  * All wizard state is in Redux (../registrationSlice.ts); the markup is in RegistrationView.tsx and ./steps/.
  */
 import { DIVISION_NAMES, SINDH_DIVISIONS, divisionOf } from '../sindhDivisions';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { config } from '@/config/env';
 import { directorateFor } from '@/services/api/masterApi';
@@ -15,6 +15,7 @@ import {
   errorShown, fieldChanged, numberChecked, sendCodes, stepChanged, stepCleared, submitApplication, uploadDocument, verifyCodes, wizardCleared,
   type FieldValue, type Step, type UploadedDoc,
 } from '../registrationSlice';
+import { useCheckIdentityMutation } from '../registrationApi';
 import { RegistrationView } from './RegistrationView';
 
 const FIELDS = ['an', 'ac', 'am', 'ae', 'ap', 'ap2', 'otpM', 'otpE', 'en', 'ba', 'bt', 'ind', 'div', 'dist', 'secp', 'ntn', 'srb', 'gps', 'pn', 'pd', 'pm', 'pe', 'ph', 'wk', 'st'];
@@ -31,6 +32,14 @@ export function isoDate(value: unknown): string {
   const date = new Date(Date.UTC(y, mo - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d || y < 1900) return '';
   return date.toISOString().slice(0, 10);
+}
+
+/** Message for an applicant whose CNIC and/or e-mail already has an account; '' when neither does. */
+export function takenMessage(cnic: boolean, email: boolean): string {
+  if (cnic && email) return 'This CNIC and email are already registered. Please log in instead.';
+  if (cnic) return 'This CNIC is already registered. Please log in instead.';
+  if (email) return 'This email is already registered. Please log in instead.';
+  return '';
 }
 
 export interface RegistrationWizardProps {
@@ -116,11 +125,33 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     window.scrollTo(0, 0);
   }, [step]);
 
+  // while the applicant types: is the CNIC / e-mail already registered?
+  const [checkIdentity] = useCheckIdentityMutation();
+  const [taken, setTaken] = useState({ cnic: false, email: false });
+  const cnicTyped = str(f, 'ac');
+  const emailTyped = str(f, 'ae');
+  useEffect(() => {
+    const cnicOk = cnicTyped.replace(/\D/g, '').length === 13;
+    const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailTyped);
+    if (!cnicOk && !emailOk) {
+      setTaken({ cnic: false, email: false });
+      return;
+    }
+    const timer = setTimeout(() => {
+      checkIdentity({ cnic: cnicOk ? cnicTyped : '', email: emailOk ? emailTyped : '' })
+        .unwrap()
+        .then((r) => setTaken({ cnic: cnicOk && r.cnic_exists, email: emailOk && r.email_exists }))
+        .catch(() => setTaken({ cnic: false, email: false })); // server unreachable: the final submit still checks
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [cnicTyped, emailTyped, checkIdentity]);
+
   const setF = (key: string, value: FieldValue) => dispatch(fieldChanged({ key, value }));
 
   const next = async () => {
     if (busy) return;
-    const problem = validateStep(step, f, docs, directorates);
+    let problem = validateStep(step, f, docs, directorates);
+    if (!problem && step === 'acct') problem = takenMessage(taken.cnic, taken.email);
     if (problem) {
       dispatch(errorShown(problem));
       return;
@@ -207,6 +238,8 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     out['h_' + k] = (e: Any) => setF(k, e.target.value);
   });
   out.v_div = division;
+  out.cnicTaken = takenMessage(taken.cnic, false);
+  out.emailTaken = takenMessage(false, taken.email);
   BOOLS.forEach((k) => {
     out['v_' + k] = !!f[k];
     out['h_' + k] = (e: Any) => setF(k, e.target.checked);

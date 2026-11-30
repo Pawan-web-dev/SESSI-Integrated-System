@@ -8,8 +8,8 @@
  */
 import type { RootState } from '@/app/store';
 
-/** Endpoints that must never show the loader (e.g. a live check while typing). Add the endpoint name here. */
-const SILENT_ENDPOINTS = new Set<string>([]);
+/** Endpoints that must never show the loader (e.g. a live check while typing, such as the CNIC / email check on registration). Add the endpoint name here. */
+const SILENT_ENDPOINTS = new Set<string>(['checkIdentity']);
 
 /** Search lists: silent only while the user is typing a search text; first loads, filters and paging still show the loader. */
 const SILENT_WHILE_SEARCHING = new Set<string>(['getAdminWorkers', 'getAdminEmployers']);

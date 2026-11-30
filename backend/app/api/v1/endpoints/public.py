@@ -9,7 +9,7 @@ from app.schemas.common import (
     DirectorateOut, EmployerLoginIn, IndustryOut, Message, OutboxOut, ResetConfirmIn, ResetRequestIn, ResetRequestOut, TokenOut,
 )
 from app.schemas.registration import (
-    ApplicationOut, ContactCodesIn, ContactTokenOut, ContactVerifyIn, DocumentUploadOut, RegistrationIn, TrackIn,
+    ApplicationOut, ContactCodesIn, ContactTokenOut, ContactVerifyIn, DocumentUploadOut, IdentityCheckIn, IdentityCheckOut, RegistrationIn, TrackIn,
 )
 from app.services import auth, registration
 from app.services.formatting import digits
@@ -73,6 +73,13 @@ async def upload_document(
     data = await file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)
     stored = registration.upload_document(db, contact_token, doc_type, data, file.filename)
     return DocumentUploadOut(file_id=stored.id, file_name=stored.original_name, content_type=stored.content_type, size=stored.size)
+
+
+@router.post('/registrations/identity-check', response_model=IdentityCheckOut, tags=['Registration'])
+def identity_check(body: IdentityCheckIn, db: DB):
+    """While the applicant types: is this CNIC / e-mail already registered?"""
+    cnic_exists, email_exists = registration.identity_exists(db, body.cnic, body.email)
+    return IdentityCheckOut(cnic_exists=cnic_exists, email_exists=email_exists)
 
 
 @router.post('/registrations', response_model=ApplicationOut, status_code=status.HTTP_201_CREATED, tags=['Registration'])

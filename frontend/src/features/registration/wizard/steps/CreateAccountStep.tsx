@@ -43,7 +43,8 @@ export function CreateAccountStep({ v }: ViewProps) {
                 {"*"}
               </span>
             </label>
-            <input id={"ac"} type={"text"} placeholder={"00000-0000000-0"} value={v.v_ac} onChange={v.h_ac} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"ac"} type={"text"} placeholder={"00000-0000000-0"} value={v.v_ac} onChange={v.h_ac} aria-invalid={!!v.cnicTaken} className={"py-0 px-3 min-h-[44px] border border-solid rounded-md text-[14px] box-border w-full bg-white font-[inherit] " + (v.cnicTaken ? "border-[#b00020]" : "border-essi-input")} />
+            {v.cnicTaken ? <span role="alert" className="text-[12px] text-[#b00020]">{v.cnicTaken}</span> : null}
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"am"} className="font-semibold text-ink">
@@ -61,7 +62,8 @@ export function CreateAccountStep({ v }: ViewProps) {
                 {"*"}
               </span>
             </label>
-            <input id={"ae"} type={"email"} placeholder={"name@company.com"} value={v.v_ae} onChange={v.h_ae} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"ae"} type={"email"} placeholder={"name@company.com"} value={v.v_ae} onChange={v.h_ae} aria-invalid={!!v.emailTaken} className={"py-0 px-3 min-h-[44px] border border-solid rounded-md text-[14px] box-border w-full bg-white font-[inherit] " + (v.emailTaken ? "border-[#b00020]" : "border-essi-input")} />
+            {v.emailTaken ? <span role="alert" className="text-[12px] text-[#b00020]">{v.emailTaken}</span> : null}
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"ap"} className="font-semibold text-ink">
