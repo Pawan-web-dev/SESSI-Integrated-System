@@ -48,7 +48,9 @@ export function SearchableSelect({ id, value, onChange, options, placeholder, se
         className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit] text-left flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed disabled:bg-[#f0f0f0]"
       >
         <span className={value ? 'truncate' : 'truncate text-[#757575]'}>{value || placeholder}</span>
-        <span aria-hidden="true" className="text-[11px] text-[#555]">▾</span>
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+          <path d="M5 8l5 5 5-5" />
+        </svg>
       </button>
       {open ? (
         <div className="absolute z-30 mt-1 w-full bg-white border border-solid border-essi-input rounded-md shadow-lg p-2 box-border">
