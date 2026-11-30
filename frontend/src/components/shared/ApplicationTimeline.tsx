@@ -8,12 +8,13 @@ const STATE_TAG = { done: 'Completed', current: 'In progress', stopped: 'Stopped
  * Progress of a registration application: the four review stages and the activity log (newest first).
  * Used on the application-submitted page, the "Track my application" dialog and the admin review.
  */
-export function ApplicationTimeline({ application }: { application: Application }) {
+export function ApplicationTimeline({ application, hideStages = false }: { application: Application; hideStages?: boolean }) {
   const events = application.events;
   const last = events[0];
 
   return (
     <>
+      {hideStages ? null : (
       <ol className="tl">
         {application.stages.map((stage, i) => (
           <li key={stage.title} className={'tl-i ' + STATE_CLASS[stage.state]}>
@@ -26,17 +27,24 @@ export function ApplicationTimeline({ application }: { application: Application 
           </li>
         ))}
       </ol>
+      )}
       <div className="tl-log">
         <h4>
-          Activity log <span className="font-normal text-[#5b6b60]">{'(last updated ' + (last ? formatDateTime(last.at) : '-') + ')'}</span>
+          Activity log
+          <span>{'Last updated ' + (last ? formatDateTime(last.at) : '-')}</span>
         </h4>
-        {events.map((e, i) => (
-          <div key={i} className="tl-ev">
-            <b>{e.label}</b>
-            {' — ' + formatDateTime(e.at)}
-            {e.note ? <small>{e.note}</small> : null}
-          </div>
-        ))}
+        {events.length === 0 ? <p className="tl-empty">No activity yet.</p> : null}
+        <ul className="tl-evs">
+          {events.map((e, i) => (
+            <li key={i} className={'tl-ev' + (i === 0 ? ' latest' : '')}>
+              <div className="tl-ev-head">
+                <b>{e.label}</b>
+                <time>{formatDateTime(e.at)}</time>
+              </div>
+              {e.note ? <div className="tl-ev-note">{e.note}</div> : null}
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   );
