@@ -383,6 +383,8 @@ export function useDashboardModel() {
       ed: () => editEmp(e),
       dl: () => setPanel({ mode: 'del', id: e.id }),
       sp: () => setPanel({ mode: 'sep', id: e.id }),
+      canSp: e.status !== 'Separated', canRev: e.status === 'Separated',
+      rv: () => setPanel({ mode: 'rev', id: e.id }),
       tg: () => void setStatus(e, e.status === 'Active' ? 'Inactive' : 'Active'),
     }));
     const pr = panel ? employees.find((x) => x.id === panel.id) : undefined;
@@ -553,9 +555,9 @@ export function useDashboardModel() {
 
       /* employees */
       empRows, noEmp: empRows.length === 0, empNote: empRows.length ? `${empRows.length} employee(s) registered` : 'No employees registered yet.',
-      pView: panel?.mode === 'view' && !!pr, pDel: panel?.mode === 'del' && !!pr, pSep: panel?.mode === 'sep' && !!pr, pName: pr?.full_name || '', pCnic: pr?.cnic || '', pWno: pr?.worker_no || '',
+      pView: panel?.mode === 'view' && !!pr, pDel: panel?.mode === 'del' && !!pr, pSep: panel?.mode === 'sep' && !!pr, pRev: panel?.mode === 'rev' && !!pr, pName: pr?.full_name || '', pCnic: pr?.cnic || '', pWno: pr?.worker_no || '',
       pFields, pDeps: pr?.dependents ?? [], pHasPh: !!pr?.photo, pPhoto: pr?.photo || '', closeP: () => setPanel(null),
-      delOk: () => { if (pr) void delEmp(pr); }, sepOk: () => { if (pr) void setStatus(pr, 'Separated'); }, editFromPanel: () => { if (pr) editEmp(pr); },
+      delOk: () => { if (pr) void delEmp(pr); }, sepOk: () => { if (pr) void setStatus(pr, 'Separated'); }, revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
       fv_fn: fm.fn || '', fv_fa: fm.fa || '', fv_cn: fm.cn || '', fv_dob: fm.dob || '', fv_mb: fm.mb || '', fv_ds: fm.ds || '', fv_dj: fm.dj || '', fv_mw: fm.mw || '',
       fv_ba: fm.ba || '', fv_sk: fm.sk || PS, fv_et: fm.et || PS, fv_wt: fm.wt || PS, fv_pf: fm.pf || PS, gcM: fm.gender === 'MALE', gcF: fm.gender === 'FEMALE', gcT: fm.gender === 'TRANSGENDER',

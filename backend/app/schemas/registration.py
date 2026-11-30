@@ -148,6 +148,16 @@ class ApplicationDetailOut(ApplicationOut):
     employer_no_on_approval: str
 
 
+class IdentityCheckIn(BaseModel):
+    cnic: str = ''
+    email: str = ''
+
+
+class IdentityCheckOut(BaseModel):
+    cnic_exists: bool
+    email_exists: bool
+
+
 class TrackIn(BaseModel):
     app_no: str
     cnic: str
