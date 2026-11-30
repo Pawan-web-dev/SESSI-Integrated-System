@@ -120,8 +120,12 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
             </button>
           </div>
         ) : null}
-        <h3 className="text-[15px] mt-4 mx-0 mb-0 text-[#10331d]">Application progress</h3>
-        <ApplicationTimeline application={application} />
+        {application.status !== 'approved' ? (
+          <>
+            <h3 className="text-[15px] mt-4 mx-0 mb-0 text-[#10331d]">Application progress</h3>
+            <ApplicationTimeline application={application} />
+          </>
+        ) : null}
       </div>
       <div id="rv-rej" style={{ display: showReject ? undefined : 'none' }}>
         <div className="f mt-3">
