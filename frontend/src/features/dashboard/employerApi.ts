@@ -48,7 +48,7 @@ export const employerApi = baseApi.injectEndpoints({
       query: (month) => ({ url: '/employer/contributions/preview', params: { month } }),
       providesTags: ['Contributions', 'Employees'],
     }),
-    createContribution: build.mutation<ContributionDetail, { month: string }>({
+    createContribution: build.mutation<ContributionDetail, { month: string; lines?: { employee_id: number; days: number; wage: number }[] }>({
       query: (body) => ({ url: '/employer/contributions', method: 'POST', body }),
       invalidatesTags: [...PAYMENT_TAGS],
     }),

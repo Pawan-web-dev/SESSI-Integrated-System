@@ -11,7 +11,7 @@ import { errorMessage } from '@/services/api/errors';
 import { openDocument } from '@/features/documents/documentViewerSlice';
 import { employerDocumentUrl } from '@/services/api/files';
 import { useGetIndustriesQuery } from '@/services/api/masterApi';
-import type { Challan, Employee, EmployeeInput } from '@/services/api/types';
+import type { Challan, ContributionLine, Employee, EmployeeInput } from '@/services/api/types';
 import type { Any, ViewEnv } from '@/types/view';
 import { amountInWords as toWords, currentMonth, formatAmount, formatDate, formatDateTime, formatFileSize, monthLabel, parseApiDate } from '@/utils/format';
 import { printDocument } from '@/utils/print';
@@ -30,6 +30,12 @@ import { resizePhoto } from './photo';
 
 /** Monthly minimum wage (PKR): contribution is charged on wages up to this amount (same as the server's CONTRIBUTION_WAGE_CEILING). */
 const WAGE_CEILING = 37000;
+/** Contribution rate (same as the server's CONTRIBUTION_RATE); the server recalculates the amounts when the contribution is submitted. */
+const CONTRIBUTION_RATE = 0.06;
+
+/** What the employer typed on the Create Contribution screen for one employee (text, so a half-typed number is kept as is). */
+interface CcEdit { days?: string; paid?: string; forWage?: number }
+const wholeNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
 
 /* ---------------------------------------------------------------- menu */
 const MENU: [string, string[], string][] = [
@@ -138,7 +144,9 @@ export function useDashboardModel() {
   const thisMonthDone = contributions.some((c) => c.month === monthLabel(month));
   const hasActive = (employeesQ.data ?? []).some((e) => e.status === 'Active');
   // nothing to preview without active employees (the server answers 400), so do not ask
-  const previewQ = usePreviewContributionQuery(month, { skip: thisMonthDone || !hasActive });
+  // refetch on every visit: wages edited under Employee Management must show here
+  const previewQ = usePreviewContributionQuery(month, { skip: thisMonthDone || !hasActive, refetchOnMountOrArgChange: true });
+  const [ccEdits, setCcEdits] = useState<Record<number, CcEdit>>({});
 
   /* ---------- screen state ---------- */
   // navigation, selected records and messages are in Redux (../dashboardSlice.ts); form drafts stay local
@@ -283,9 +291,30 @@ export function useDashboardModel() {
     });
 
   /* ---------- contributions and payments ---------- */
+  /** One line of the contribution after the employer's edits: days worked, wage paid for them, and the monthly wage that implies. */
+  const ccLine = (l: ContributionLine) => {
+    const edit = ccEdits[l.employee_id ?? -1] ?? {};
+    const daysText = edit.days ?? String(l.days);
+    const days = wholeNumber(daysText);
+    const defaultPaid = days === null ? 0 : Math.round((l.wage * days) / 30);
+    const paidEdited = edit.paid !== undefined && edit.forWage === l.wage; // an edit made against an older wage is dropped
+    const paidText = paidEdited ? (edit.paid as string) : String(defaultPaid);
+    const paid = wholeNumber(paidText);
+    const valid = days !== null && days <= 31 && paid !== null;
+    // a wage typed by hand is for the days worked, so the monthly wage behind it is wage x 30 / days
+    const monthlyWage = !valid ? 0 : paidEdited ? (days === 0 ? 0 : Math.round(((paid as number) * 30) / (days as number))) : l.wage;
+    const chargeable = valid ? Math.round((Math.min(monthlyWage, WAGE_CEILING) * (days as number)) / 30) : 0;
+    return { daysText, paidText, valid, days: days ?? 0, monthlyWage, chargeable, amount: Math.round(CONTRIBUTION_RATE * chargeable) };
+  };
+  const editCc = (id: number | null, patch: CcEdit, wage: number) => setCcEdits((cur) => ({ ...cur, [id ?? -1]: { ...cur[id ?? -1], ...patch, forWage: wage } }));
   const submitContribution = () =>
     run(async () => {
-      const c = await createContribution({ month }).unwrap();
+      const lines = (previewQ.data?.lines ?? []).map((l) => {
+        const x = ccLine(l);
+        return { employee_id: l.employee_id as number, days: x.days, wage: x.monthlyWage };
+      });
+      const c = await createContribution({ month, lines }).unwrap();
+      setCcEdits({});
       dispatch(contributionSubmitted(c));
       go('Monthly Contributions|Submitted');
     }, (msg) => window.alert(msg));
@@ -433,12 +462,20 @@ export function useDashboardModel() {
       a: c.month, b: String(c.workers), c: 'PKR ' + formatAmount(c.amount), d: c.status === 'approved' ? 'Approved' : c.status, e: c.challan?.status === 'paid' ? 'Paid' : 'Unpaid', f: c.challan?.challan_no || '-',
     }));
     const rows = latest ? [{ a: latest.month, b: String(latest.workers), c: 'PKR ' + formatAmount(latest.amount), d: 'Approved', e: latest.challan?.status === 'paid' ? 'Paid' : 'Unpaid' }] : [];
-    const ccRows = (previewQ.data?.lines ?? []).map((l, i) => ({
-      n: String(i + 1), name: l.worker_name, cnic: l.cnic, mob: l.mobile || '-', type: l.employment_type.toUpperCase(), wage: formatAmount(l.wage), days: String(l.days), amt: formatAmount(l.amount),
-      // wage for the days worked, and the part of it on which contribution is charged (capped at the minimum wage)
-      paid: formatAmount(Math.round((l.wage * l.days) / 30)),
-      cwage: formatAmount(Math.round((Math.min(l.wage, WAGE_CEILING) * l.days) / 30)),
-    }));
+    const ccRows = (previewQ.data?.lines ?? []).map((l, i) => {
+      const x = ccLine(l);
+      return {
+        n: String(i + 1), name: l.worker_name, cnic: l.cnic, mob: l.mobile || '-', type: l.employment_type.toUpperCase(), wage: formatAmount(l.wage),
+        daysVal: x.daysText, paidVal: x.paidText, bad: !x.valid,
+        setDays: (e: Any) => editCc(l.employee_id, { days: String(e.target.value).replace(/\D/g, '').slice(0, 2) }, l.wage),
+        setPaid: (e: Any) => editCc(l.employee_id, { paid: String(e.target.value).replace(/\D/g, '').slice(0, 9) }, l.wage),
+        // part of the wage on which contribution is charged (capped at the minimum wage), and the contribution itself
+        cwage: formatAmount(x.chargeable), amt: formatAmount(x.amount),
+      };
+    });
+    const ccLines = (previewQ.data?.lines ?? []).map(ccLine);
+    const ccTotalAmount = ccLines.reduce((sum, x) => sum + x.amount, 0);
+    const ccValid = ccLines.length > 0 && ccLines.every((x) => x.valid);
     const f4Contributions = contributions.filter((c) => c.challan?.status === 'paid');
     const f4Rows = f4Contributions.map((c, i) => ({
       n: String(i + 1), rc: c.challan!.receipt_no, m: c.month.toUpperCase(), emp: String(c.workers), amt: formatAmount(c.challan!.total_paid), mode: c.challan!.payment_channel || '-',
@@ -607,7 +644,8 @@ export function useDashboardModel() {
       /* contributions */
       mcRows, noMC: mcRows.length === 0, ccRows, noCC: ccRows.length === 0, ccMonthLabel: monthLabel(month),
       ccNote: thisMonthDone ? `The contribution for ${monthLabel(month)} has already been submitted.` : previewQ.error ? errorMessage(previewQ.error) : '',
-      ccTotal: previewQ.data ? formatAmount(previewQ.data.amount) : '0', canSubmitCC: !thisMonthDone && !!previewQ.data && !busy,
+      ccTotal: formatAmount(ccTotalAmount), canSubmitCC: !thisMonthDone && !!previewQ.data && ccValid && !busy,
+      recreateCC: () => { setCcEdits({}); void previewQ.refetch(); },
       submitContribution: () => void submitContribution(),
       done: done
         ? { month: done.month, ref: done.ref, at: formatDateTime(done.submitted_at), challan: done.challan?.challan_no || '-', total: formatAmount((done.challan?.amount || 0) + (done.challan?.service_charges || 0)) }
@@ -640,7 +678,7 @@ export function useDashboardModel() {
       updatePw, pwAgain: () => { setPwDone(false); setPwErr(''); setPw({}); },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile, employees, contributions, changes, notifications, documentsQ.data, industriesQ.data, previewQ.data, previewQ.error, receiptQ.data, f4Q.data, f5ReceiptQ.data,
+  }, [profile, employees, contributions, changes, notifications, documentsQ.data, industriesQ.data, previewQ.data, previewQ.error, ccEdits, receiptQ.data, f4Q.data, f5ReceiptQ.data,
       sel, open, menuOpen, userMenu, form, deps, editId, formErr, savedMsg, panel, pw, pwErr, pwDone, crForm, crErr, crMsg, viewCrId, doneInfo, busy, thisMonthDone, month]);
 
   const env: ViewEnv = {
