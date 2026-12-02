@@ -53,7 +53,7 @@ export function CreateAccountStep({ v }: ViewProps) {
                 {"*"}
               </span>
             </label>
-            <input id={"am"} type={"text"} placeholder={"03XX-XXXXXXX"} value={v.v_am} onChange={v.h_am} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"am"} type={"text"} placeholder={"+92XXXXXXXXXX"} value={v.v_am} onChange={v.h_am} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"ae"} className="font-semibold text-ink">
