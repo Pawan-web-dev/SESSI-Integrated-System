@@ -42,12 +42,12 @@ export function formatCnic(value: string): string {
   return digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
 }
 
-/** Auto-format mobile number while typing as +92 followed by exactly 11 digits. */
+/** Auto-format mobile number while typing as +92 followed by exactly 10 digits. */
 export function formatMobile(value: string): string {
   const d = String(value ?? '').replace(/\D/g, '');
   if (d.length === 0) return '';
   const body = d.startsWith('92') ? d.slice(2) : d;
-  return '+92' + body.slice(0, 11);
+  return '+92' + body.slice(0, 10);
 }
 
 /** Message for an applicant whose CNIC and/or e-mail already has an account; '' when neither does. */
@@ -81,7 +81,7 @@ export function validateStep(step: Step, f: Fields, docs: Record<string, Uploade
     const pw = String(f.ap ?? '');
     if (bad(f, 'an')) return 'Enter the full name of the authorized person.';
     if (str(f, 'ac').replace(/\D/g, '').length !== 13) return 'CNIC must have 13 digits, for example 42101-1234567-1.';
-    if (!/^\+92\d{11}$/.test(str(f, 'am'))) return 'Enter a valid mobile number starting with +92, for example +9230012345678.';
+    if (!/^\+92\d{10}$/.test(str(f, 'am'))) return 'Enter a valid mobile number starting with +92, for example +923001234567.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(str(f, 'ae'))) return 'Enter a valid email address.';
     if (pw.length < 8 || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw)) return 'Password needs at least 8 characters, one capital letter and one number.';
     if (pw !== f.ap2) return 'Passwords do not match.';
