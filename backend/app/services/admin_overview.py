@@ -163,7 +163,7 @@ def worker_detail(db: Session, emp: Employee) -> dict:
     row = _worker_row(emp, employer, len(emp.dependents))
     row.update({
         'date_of_birth': emp.date_of_birth, 'skill_level': emp.skill_level, 'wage_type': emp.wage_type, 'payment_frequency': emp.payment_frequency,
-        'date_joined': emp.date_joined, 'monthly_wage': emp.monthly_wage, 'bank_account': emp.bank_account,
+        'date_joined': emp.date_joined, 'monthly_wage': emp.monthly_wage,
         'city': emp.city, 'current_address': emp.current_address, 'permanent_address': emp.permanent_address,
         'bank_name': emp.bank_name, 'bank_branch': emp.bank_branch, 'iban': emp.iban,
         'dependents_list': emp.dependents,

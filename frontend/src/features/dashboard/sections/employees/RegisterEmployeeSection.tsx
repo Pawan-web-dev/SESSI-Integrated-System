@@ -13,11 +13,11 @@ const FIELDSET = 'border border-solid border-essi-line rounded-lg pt-4 px-5 pb-5
 
 const SELECT_PLACEHOLDER = '--- Please Select ---';
 
-function Field({ id, label, children, optional }: { id: string; label: string; children: ReactNode; optional?: boolean }) {
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 text-[13px]">
       <label htmlFor={id}>
-        {label} {optional ? null : <span className="text-[#c00]">*</span>}
+        {label} <span className="text-[#c00]">*</span>
       </label>
       {children}
     </div>
@@ -136,23 +136,20 @@ export function RegisterEmployeeSection({ v }: ViewProps) {
               <Field id="mw" label="Monthly Wages">
                 <input id="mw" className={INPUT} placeholder="Enter monthly wages" value={v.fv_mw} onChange={v.in_mw} inputMode="numeric" />
               </Field>
-              <Field id="ba" label="Bank Account No." optional>
-                <input id="ba" className={INPUT} placeholder="Enter bank account number" value={v.fv_ba} onChange={v.in_ba} />
-              </Field>
             </div>
           </fieldset>
 
           <fieldset className={FIELDSET}>
             <legend className="text-[18px] py-0 px-2 text-essi-dark">Address</legend>
             <div className={GRID}>
-              <Field id="ci" label="City" optional>
+              <Field id="ci" label="City">
                 <input id="ci" className={INPUT} placeholder="Enter city" value={v.fv_ci} onChange={v.in_ci} />
               </Field>
-              <Field id="ca" label="Current Address" optional>
+              <Field id="ca" label="Current Address">
                 <input id="ca" className={INPUT} placeholder="House / street / area" value={v.fv_ca} onChange={v.in_ca} />
               </Field>
               <div className="flex flex-col gap-1.5 text-[13px]">
-                <label htmlFor="pa">Permanent Address</label>
+                <label htmlFor="pa">Permanent Address <span className="text-[#c00]">*</span></label>
                 <input id="pa" className={INPUT + (v.fv_ps ? ' bg-[#f1f1f1]' : '')} placeholder="House / street / area" value={v.fv_pa} onChange={v.in_pa} readOnly={v.fv_ps} />
                 <label className="flex items-center gap-2 text-[13px] cursor-pointer">
                   <input type="checkbox" checked={v.fv_ps} onChange={v.in_ps} /> Permanent address is the same as current address
@@ -164,13 +161,13 @@ export function RegisterEmployeeSection({ v }: ViewProps) {
           <fieldset className={FIELDSET}>
             <legend className="text-[18px] py-0 px-2 text-essi-dark">Bank Details</legend>
             <div className={GRID}>
-              <Field id="bn" label="Bank Name" optional>
+              <Field id="bn" label="Bank Name">
                 <input id="bn" className={INPUT} placeholder="e.g. Habib Bank Limited" value={v.fv_bn} onChange={v.in_bn} />
               </Field>
-              <Field id="bb" label="Branch" optional>
+              <Field id="bb" label="Branch">
                 <input id="bb" className={INPUT} placeholder="Branch name or code" value={v.fv_bb} onChange={v.in_bb} />
               </Field>
-              <Field id="ib" label="IBAN" optional>
+              <Field id="ib" label="IBAN">
                 <input id="ib" className={INPUT} placeholder="PK36SCBL0000001123456702" value={v.fv_ib} onChange={v.in_ib} maxLength={34} autoCapitalize="characters" />
               </Field>
             </div>

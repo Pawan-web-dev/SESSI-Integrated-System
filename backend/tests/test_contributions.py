@@ -6,12 +6,12 @@ from sqlalchemy import select
 from app.models import Challan, Employer
 from app.services import contributions
 from app.services.contributions import contribution_for, late_increase
-from tests.conftest import API, register_and_approve
+from tests.conftest import ADDRESS_AND_BANK, API, register_and_approve
 
 
 def _employee(n: int, wage: int, etype: str = 'Permanent') -> dict:
     return {'full_name': f'Worker {n}', 'father_name': f'Father {n}', 'gender': 'MALE', 'cnic': f'42101-55500{n:02d}-1',
-            'mobile': f'0300-55500{n:02d}', 'designation': 'Operator', 'employment_type': etype, 'monthly_wage': wage}
+            'mobile': f'0300-55500{n:02d}', 'designation': 'Operator', 'employment_type': etype, 'monthly_wage': wage, **ADDRESS_AND_BANK}
 
 
 def test_contribution_rule():

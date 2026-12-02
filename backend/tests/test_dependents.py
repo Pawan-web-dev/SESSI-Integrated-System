@@ -1,5 +1,5 @@
 """Dependents saved with an employee, and the admin views of establishments, workers and dependents."""
-from tests.conftest import API, register_and_approve
+from tests.conftest import ADDRESS_AND_BANK, API, register_and_approve
 
 SPOUSE = {'name': 'Ayesha Bibi', 'relation': 'Spouse', 'cnic': '4210112345671', 'date_of_birth': '1993-08-09', 'source': 'FRC',
           'photo': 'data:image/jpeg;base64,AAAA'}
@@ -8,7 +8,7 @@ SON = {'name': 'Ali Raza', 'relation': 'Son', 'cnic': None, 'date_of_birth': '20
 
 def _employee(**extra) -> dict:
     return {'full_name': 'Tariq Bashir', 'father_name': 'Bashir Ahmed', 'gender': 'MALE', 'cnic': '42101-5550001-1',
-            'mobile': '0300-5550001', 'designation': 'Operator', 'employment_type': 'Permanent', 'monthly_wage': 40_000} | extra
+            'mobile': '0300-5550001', 'designation': 'Operator', 'employment_type': 'Permanent', 'monthly_wage': 40_000, **ADDRESS_AND_BANK} | extra
 
 
 def test_dependents_saved_with_employee(client, admin_headers):
@@ -86,3 +86,6 @@ def test_worker_address_and_bank_details(client, admin_headers):
 
     bad = client.put(f'{API}/employer/employees/{got["id"]}', json=body | {'iban': 'PK00SCBL0000001123456702'}, headers=h)
     assert bad.status_code == 400 and 'IBAN' in bad.json()['detail']
+
+    empty = client.put(f'{API}/employer/employees/{got["id"]}', json=body | {'city': '', 'bank_name': None, 'iban': ''}, headers=h)
+    assert empty.status_code == 400 and 'City' in empty.json()['detail'] and 'Bank name' in empty.json()['detail'] and 'IBAN' in empty.json()['detail']

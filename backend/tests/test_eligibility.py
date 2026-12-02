@@ -3,10 +3,10 @@ from app.core.security import hash_password
 from app.models import AdminUser, AuditLog
 from app.services.eligibility import mask_cnic
 from app.services.worker_no import to_digits
-from tests.conftest import API, register_and_approve
+from tests.conftest import ADDRESS_AND_BANK, API, register_and_approve
 
 WORKER = {'full_name': 'Tariq Bashir', 'father_name': 'Bashir Ahmed', 'gender': 'MALE', 'cnic': '42101-5550001-1',
-          'mobile': '0300-5550001', 'designation': 'Operator', 'employment_type': 'Permanent', 'monthly_wage': 40_000}
+          'mobile': '0300-5550001', 'designation': 'Operator', 'employment_type': 'Permanent', 'monthly_wage': 40_000, **ADDRESS_AND_BANK}
 FAMILY = [{'name': 'Ayesha Bibi', 'relation': 'Wife', 'cnic': '42101-1234567-2', 'source': 'FRC'},
           {'name': 'Ali Raza', 'relation': 'Son', 'source': 'Manual'}]
 

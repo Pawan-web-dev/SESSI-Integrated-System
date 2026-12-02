@@ -189,16 +189,15 @@ export interface EmployeeInput {
   payment_frequency: string | null;
   date_joined: string | null;
   monthly_wage: number | null;
-  bank_account: string | null;
-  city?: string | null;
-  current_address?: string | null;
-  permanent_address?: string | null;
+  city: string | null;
+  current_address: string | null;
+  permanent_address: string | null;
   /** true: the permanent address is the current address */
   permanent_same_as_current?: boolean;
-  bank_name?: string | null;
-  bank_branch?: string | null;
+  bank_name: string | null;
+  bank_branch: string | null;
   /** Pakistan IBAN, 24 characters */
-  iban?: string | null;
+  iban: string | null;
   /** 200x200 JPEG data URL */
   photo: string | null;
   /** family members; leave out to keep the saved list, [] removes all */
@@ -316,7 +315,6 @@ export interface AdminWorkerDetail extends AdminWorker {
   payment_frequency: string | null;
   date_joined: string | null;
   monthly_wage: number | null;
-  bank_account: string | null;
   dependents_list: Dependent[];
 }
 export interface ContributionLine {

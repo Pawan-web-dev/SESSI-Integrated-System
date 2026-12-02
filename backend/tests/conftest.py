@@ -71,6 +71,10 @@ def last_code(client, target: str) -> str:
     raise AssertionError(f'no code sent to {target}')
 
 
+ADDRESS_AND_BANK = {'city': 'Karachi', 'current_address': 'House 1, Block 2', 'permanent_same_as_current': True,
+                    'bank_name': 'Habib Bank Limited', 'bank_branch': 'Main Branch', 'iban': 'PK36SCBL0000001123456702'}
+
+
 def registration_payload(client, n: int = 1, district: str = 'Malir', industry: str = '91', **overrides) -> dict:
     """Verify contact details and return a complete registration body."""
     mobile, email = f'0333-11122{n:02d}', f'owner{n}@shop.example'

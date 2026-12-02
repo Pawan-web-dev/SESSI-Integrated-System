@@ -54,6 +54,10 @@ def _clean(db: Session, employer: Employer, data: EmployeeIn, current_id: int | 
     text = lambda v: ' '.join(v.split()) or None if v else None  # noqa: E731
     current = text(data.current_address)
     permanent = current if data.permanent_same_as_current else text(data.permanent_address)
+    missing = [label for label, value in (('City', text(data.city)), ('Current address', current), ('Permanent address', permanent),
+                                          ('Bank name', text(data.bank_name)), ('Bank branch', text(data.bank_branch)), ('IBAN', iban)) if not value]
+    if missing:
+        raise ServiceError('Please fill in: ' + ', '.join(missing) + '.')
     values = data.model_dump(exclude={'dependents'})
     values.update(iban=iban, city=text(data.city), current_address=current, permanent_address=permanent,
                   bank_name=text(data.bank_name), bank_branch=text(data.bank_branch))

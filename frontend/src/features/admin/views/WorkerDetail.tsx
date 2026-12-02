@@ -38,7 +38,7 @@ export function WorkerDetail({ id }: { id: number }) {
     ['Designation', w.designation], ['Skill level', w.skill_level], ['Employment type', w.employment_type], ['Wage type', w.wage_type],
     ['Payment frequency', w.payment_frequency], ['Date of joining', date(w.date_joined)], ['Monthly wages', w.monthly_wage != null ? 'PKR ' + formatAmount(w.monthly_wage) : null],
     ['City', w.city ?? null], ['Current address', w.current_address ?? null], ['Permanent address', w.permanent_address ?? null],
-    ['Bank name', w.bank_name ?? null], ['Bank branch', w.bank_branch ?? null], ['IBAN', w.iban ?? null], ['Bank account', w.bank_account],
+    ['Bank name', w.bank_name ?? null], ['Bank branch', w.bank_branch ?? null], ['IBAN', w.iban ?? null],
   ];
 
   return (

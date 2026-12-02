@@ -73,7 +73,6 @@ class AdminWorkerDetailOut(AdminWorkerOut):
     payment_frequency: str | None
     date_joined: date | None
     monthly_wage: int | None
-    bank_account: str | None
     city: str | None = None
     current_address: str | None = None
     permanent_address: str | None = None
