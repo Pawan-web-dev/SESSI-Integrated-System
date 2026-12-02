@@ -1,6 +1,6 @@
-/** Simple visual security code for the login form (demo; a real portal validates on the server). */
+/** Visual security code for the login form (demo; a real portal validates on the server). Mix of upper/lower case letters, digits and special characters. */
 
-const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789!@#$%^&*';
 const LENGTH = 5;
 
 export interface CaptchaChar {
