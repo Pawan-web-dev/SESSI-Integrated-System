@@ -76,6 +76,7 @@ class Employee(TimestampMixin, Base):
     bank_branch: Mapped[str | None] = mapped_column(String(120))
     iban: Mapped[str | None] = mapped_column(String(34))
     status: Mapped[str] = mapped_column(String(12), default='Active', index=True)
+    status_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # set on every change to this row (partner systems use it to fetch only what changed)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     # small JPEG as a data URL (resized to 200x200 in the browser)

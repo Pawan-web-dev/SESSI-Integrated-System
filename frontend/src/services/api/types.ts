@@ -229,6 +229,7 @@ export interface Dependent extends DependentInput {
 export interface Employee extends Omit<EmployeeInput, 'dependents'> {
   id: number;
   status: 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased';
+  status_reason: string | null;
   /** permanent ESSI worker number W-YY-DDD-NNNNNN-C */
   worker_no: string | null;
   /** the same number as digits only (261020045736) */

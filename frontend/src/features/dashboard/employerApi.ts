@@ -34,8 +34,8 @@ export const employerApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `/employer/employees/${id}`, method: 'PUT', body }),
       invalidatesTags: ['Employees', 'Dashboard'],
     }),
-    setEmployeeStatus: build.mutation<Employee, { id: number; status: Employee['status'] }>({
-      query: ({ id, status }) => ({ url: `/employer/employees/${id}/status`, method: 'POST', body: { status } }),
+    setEmployeeStatus: build.mutation<Employee, { id: number; status: Employee['status']; reason?: string }>({
+      query: ({ id, status, reason }) => ({ url: `/employer/employees/${id}/status`, method: 'POST', body: { status, reason } }),
       invalidatesTags: ['Employees', 'Dashboard'],
     }),
     deleteEmployee: build.mutation<Message, number>({

@@ -131,7 +131,7 @@ def update_employee(employee_id: int, body: EmployeeIn, session: CurrentEmployer
 @router.post('/employees/{employee_id}/status', response_model=EmployeeOut, tags=['Employees'])
 def set_employee_status(employee_id: int, body: EmployeeStatusIn, session: CurrentEmployer, db: DB):
     emp = employees.get_employee(db, session.employer, employee_id)
-    return employees.set_status(db, emp, body.status, session.actor)
+    return employees.set_status(db, emp, body.status, session.actor, body.reason)
 
 
 @router.delete('/employees/{employee_id}', response_model=Message, tags=['Employees'])

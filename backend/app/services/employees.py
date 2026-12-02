@@ -148,10 +148,11 @@ def update_employee(db: Session, employer: Employer, emp: Employee, data: Employ
     return emp
 
 
-def set_status(db: Session, emp: Employee, status: str, actor: str) -> Employee:
+def set_status(db: Session, emp: Employee, status: str, actor: str, reason: str | None = None) -> Employee:
     old = emp.status
     emp.status = status
-    audit(db, actor, 'employee.status', 'employee', emp.id, {'from': old, 'to': status})
+    emp.status_reason = reason
+    audit(db, actor, 'employee.status', 'employee', emp.id, {'from': old, 'to': status, 'reason': reason})
     db.commit()
     return emp
 

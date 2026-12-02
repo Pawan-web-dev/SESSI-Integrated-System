@@ -9,7 +9,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { employerSignedOut } from '@/features/auth/authSlice';
 import type { Contribution } from '@/services/api/types';
 
-export type EmployeePanel = { mode: 'view' | 'del' | 'sep' | 'rev'; id: number } | null;
+export type EmployeePanel = { mode: 'view' | 'del' | 'sep' | 'rev' | 'status'; id: number } | null;
 
 export interface DashboardState {
   /** "Group|Item" of the open section, e.g. "Challans & Payments|Receipt" */

@@ -166,6 +166,8 @@ export function useDashboardModel() {
   const [pwErr, setPwErr] = useState('');
   const [crForm, setCrForm] = useState<{ label?: string; n?: string; r?: string; d?: string }>({});
   const [crErr, setCrErr] = useState('');
+  const [statusSel, setStatusSel] = useState<'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased'>('Active');
+  const [statusReason, setStatusReason] = useState('');
 
   const receiptQ = useGetReceiptQuery(rcptCh ?? '', { skip: !rcptCh });
   const f5ReceiptQ = useGetReceiptQuery(f5Ch ?? '', { skip: !f5Ch });
@@ -291,11 +293,11 @@ export function useDashboardModel() {
       go('Employee Management|Profile for Contribution');
     }, setFormErr);
   };
-  const setStatus = (e: Employee, status: Employee['status']) =>
+  const setStatus = (e: Employee, status: Employee['status'], reason?: string) =>
     run(async () => {
-      await setEmployeeStatus({ id: e.id, status }).unwrap();
+      await setEmployeeStatus({ id: e.id, status, reason }).unwrap();
       setPanel(null);
-      setSavedMsg('Status of ' + e.full_name + ' changed to ' + status + '.');
+      setSavedMsg('Status of ' + e.full_name + ' changed to ' + status + (reason ? ' (' + reason + ')' : '') + '.');
     }, setSavedMsg);
   const delEmp = (e: Employee) =>
     run(async () => {
@@ -422,7 +424,7 @@ export function useDashboardModel() {
     };
     const cards = CARD_STYLE.map(([name, ic, fg, bg]) => ({ name, val: cardValues[name], ic, fg, bg }));
     const empRows = employees.filter((e) => e.status !== 'Retired' && e.status !== 'Deceased').map((e, i) => ({
-      n: String(i + 1), name: e.full_name, wno: e.worker_no || '-', cnic: e.cnic, des: e.designation, type: e.employment_type, status: e.status, photo: e.photo || '',
+      n: String(i + 1), name: e.full_name, wno: e.worker_no || '-', cnic: e.cnic, des: e.designation, type: e.employment_type, status: e.status, status_reason: e.status_reason || null, photo: e.photo || '',
       hasPh: !!e.photo, noPh: !e.photo, scol: STATUS_COLOR[e.status] || '#444444', col: STATUS_COLOR[e.status] || '#444444',
       mark: e.status === 'Active' ? '✓' : e.status === 'Inactive' ? '✗' : '-', canTg: e.status === 'Active' || e.status === 'Inactive', noTg: e.status === 'Separated' || e.status === 'Retired' || e.status === 'Deceased',
       vw: () => setPanel({ mode: 'view', id: e.id }),
@@ -431,7 +433,7 @@ export function useDashboardModel() {
       sp: () => setPanel({ mode: 'sep', id: e.id }),
       canSp: e.status === 'Active' || e.status === 'Inactive', canRev: e.status === 'Separated',
       rv: () => setPanel({ mode: 'rev', id: e.id }),
-      tg: () => void setStatus(e, e.status === 'Active' ? 'Inactive' : 'Active'),
+      tg: () => setPanel({ mode: 'status', id: e.id }),
     }));
     const pr = panel ? employees.find((x) => x.id === panel.id) : undefined;
     const pFields = pr
@@ -628,7 +630,13 @@ export function useDashboardModel() {
       empRows, noEmp: empRows.length === 0, empNote: empRows.length ? `${empRows.length} employee(s) registered` : 'No employees registered yet.',
       pView: panel?.mode === 'view' && !!pr, pDel: panel?.mode === 'del' && !!pr, pSep: panel?.mode === 'sep' && !!pr, pRev: panel?.mode === 'rev' && !!pr, pName: pr?.full_name || '', pCnic: pr?.cnic || '', pWno: pr?.worker_no || '',
       pFields, pDeps: pr?.dependents ?? [], pHasPh: !!pr?.photo, pPhoto: pr?.photo || '', closeP: () => setPanel(null),
-      delOk: () => { if (pr) void delEmp(pr); }, sepOk: () => { if (pr) void setStatus(pr, 'Separated'); }, revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
+      delOk: () => { if (pr) void delEmp(pr); },
+      sepOk: () => { if (pr) void setPanel({ mode: 'status', id: pr.id }); },
+      revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
+      statusOpen: panel?.mode === 'status', statusSel, statusReason,
+      setStatusSel: (s: string) => setStatusSel(s as 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased'),
+      setStatusReason: (r: string) => setStatusReason(r),
+      statusOk: () => { if (pr) void setStatus(pr, statusSel, statusReason || undefined); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
       fv_fn: fm.fn || '', fv_fa: fm.fa || '', fv_cn: fm.cn || '', fv_dob: fm.dob || '', fv_mb: fm.mb || '', fv_ds: fm.ds || '', fv_dj: fm.dj || '', fv_mw: fm.mw || '',
       fv_ci: fm.ci || '', fv_ca: fm.ca || '', fv_pa: fm.ps === '1' ? fm.ca || '' : fm.pa || '', fv_ps: fm.ps === '1', fv_bn: fm.bn || '', fv_bb: fm.bb || '', fv_ib: fm.ib || '', fv_st: fm.st || '',

@@ -108,6 +108,7 @@ class EmployeeOut(EmployeeIn):
 
 class EmployeeStatusIn(BaseModel):
     status: str = Field(pattern='^(Active|Inactive|Separated|Retired|Deceased)$')
+    reason: str | None = Field(default=None, max_length=200, description='Reason for status change')
 
 
 # ---------------------------------------------------------------- contributions and challans
