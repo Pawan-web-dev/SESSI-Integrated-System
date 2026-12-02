@@ -1,10 +1,10 @@
 """Workers (one per person, with a permanent ESSI worker number) and their employments with employers."""
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, utcnow
 
 EMPLOYEE_STATUSES = ('Active', 'Inactive', 'Separated')
 EMPLOYMENT_TYPES = ('Permanent', 'Contractual', 'Daily Wages', 'Piece Rated', 'Others')
@@ -76,6 +76,8 @@ class Employee(TimestampMixin, Base):
     bank_branch: Mapped[str | None] = mapped_column(String(120))
     iban: Mapped[str | None] = mapped_column(String(34))
     status: Mapped[str] = mapped_column(String(12), default='Active', index=True)
+    # set on every change to this row (partner systems use it to fetch only what changed)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     # small JPEG as a data URL (resized to 200x200 in the browser)
     photo: Mapped[str | None] = mapped_column(Text)
 
