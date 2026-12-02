@@ -123,7 +123,7 @@ def delete_dependent(db: Session, row: EmployeeDependent, actor: str) -> None:
 
 
 def create_employee(db: Session, employer: Employer, data: EmployeeIn, actor: str) -> Employee:
-    emp = Employee(employer_id=employer.id, status='Active', **_clean(db, employer, data, None))
+    emp = Employee(employer_id=employer.id, **_clean(db, employer, data, None))
     if data.dependents is not None:
         replace_dependents(emp, data.dependents)
     db.add(emp)

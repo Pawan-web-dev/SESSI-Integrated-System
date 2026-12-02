@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, utcnow
 
-EMPLOYEE_STATUSES = ('Active', 'Inactive', 'Separated')
+EMPLOYEE_STATUSES = ('Active', 'Inactive', 'Separated', 'Retired', 'Deceased')
 EMPLOYMENT_TYPES = ('Permanent', 'Contractual', 'Daily Wages', 'Piece Rated', 'Others')
 
 

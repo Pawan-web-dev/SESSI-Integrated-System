@@ -83,7 +83,7 @@ const CARD_STYLE: [string, string, string, string][] = [
   ['Separated', 'M10 12a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6M16 14l6 6M22 14l-6 6', '#b00020', '#fdecea'],
 ];
 const TYPE_COLORS: Record<string, string> = { Permanent: '#067a35', Contractual: '#0b5fa8', 'Daily Wages': '#b45309', 'Piece Rated': '#6b3fa0', Others: '#666666' };
-const STATUS_COLOR: Record<string, string> = { Active: '#067a35', Inactive: '#c2570c', Separated: '#b00020' };
+const STATUS_COLOR: Record<string, string> = { Active: '#067a35', Inactive: '#c2570c', Separated: '#b00020', Retired: '#8a4b00', Deceased: '#7a1b12' };
 const CR_COLOR: Record<string, string> = { 'Pending Review': '#b45309', 'Under Review': '#0b5fa8', Approved: '#067a35', Rejected: '#b00020' };
 
 /* ---------------------------------------------------------------- change requests: form label -> server field */
@@ -233,7 +233,7 @@ export function useDashboardModel() {
       sk: e.skill_level || '', et: e.employment_type, wt: e.wage_type || '', pf: e.payment_frequency || '', dj: fromIsoDate(e.date_joined),
       mw: e.monthly_wage != null ? String(e.monthly_wage) : '',
       ci: e.city || '', ca: e.current_address || '', pa: e.permanent_address || '', ps: e.permanent_same_as_current ? '1' : '',
-      bn: e.bank_name || '', bb: e.bank_branch || '', ib: e.iban || '',
+      bn: e.bank_name || '', bb: e.bank_branch || '', ib: e.iban || '', st: e.status || '',
     });
     setDeps((e.dependents ?? []).map(toDraft));
     go('Employee Management|Register Employee');
@@ -277,6 +277,7 @@ export function useDashboardModel() {
       city: (f.ci || '').trim() || null, current_address: (f.ca || '').trim() || null, permanent_same_as_current: same,
       permanent_address: same ? (f.ca || '').trim() || null : (f.pa || '').trim() || null,
       bank_name: (f.bn || '').trim() || null, bank_branch: (f.bb || '').trim() || null, iban: iban || null,
+      status: (f.st || 'Active') as 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased',
     };
     void run(async () => {
       const saved = editId ? await updateEmployee({ id: editId, body }).unwrap() : await createEmployee(body).unwrap();
@@ -420,15 +421,15 @@ export function useDashboardModel() {
       Inactive: employees.filter((e) => e.status === 'Inactive').length, Separated: employees.filter((e) => e.status === 'Separated').length,
     };
     const cards = CARD_STYLE.map(([name, ic, fg, bg]) => ({ name, val: cardValues[name], ic, fg, bg }));
-    const empRows = employees.map((e, i) => ({
+    const empRows = employees.filter((e) => e.status !== 'Retired' && e.status !== 'Deceased').map((e, i) => ({
       n: String(i + 1), name: e.full_name, wno: e.worker_no || '-', cnic: e.cnic, des: e.designation, type: e.employment_type, status: e.status, photo: e.photo || '',
       hasPh: !!e.photo, noPh: !e.photo, scol: STATUS_COLOR[e.status] || '#444444', col: STATUS_COLOR[e.status] || '#444444',
-      mark: e.status === 'Active' ? '✓' : e.status === 'Inactive' ? '✗' : '-', canTg: e.status !== 'Separated', noTg: e.status === 'Separated',
+      mark: e.status === 'Active' ? '✓' : e.status === 'Inactive' ? '✗' : '-', canTg: e.status === 'Active' || e.status === 'Inactive', noTg: e.status === 'Separated' || e.status === 'Retired' || e.status === 'Deceased',
       vw: () => setPanel({ mode: 'view', id: e.id }),
       ed: () => editEmp(e),
       dl: () => setPanel({ mode: 'del', id: e.id }),
       sp: () => setPanel({ mode: 'sep', id: e.id }),
-      canSp: e.status !== 'Separated', canRev: e.status === 'Separated',
+      canSp: e.status === 'Active' || e.status === 'Inactive', canRev: e.status === 'Separated',
       rv: () => setPanel({ mode: 'rev', id: e.id }),
       tg: () => void setStatus(e, e.status === 'Active' ? 'Inactive' : 'Active'),
     }));
@@ -630,12 +631,12 @@ export function useDashboardModel() {
       delOk: () => { if (pr) void delEmp(pr); }, sepOk: () => { if (pr) void setStatus(pr, 'Separated'); }, revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
       fv_fn: fm.fn || '', fv_fa: fm.fa || '', fv_cn: fm.cn || '', fv_dob: fm.dob || '', fv_mb: fm.mb || '', fv_ds: fm.ds || '', fv_dj: fm.dj || '', fv_mw: fm.mw || '',
-      fv_ci: fm.ci || '', fv_ca: fm.ca || '', fv_pa: fm.ps === '1' ? fm.ca || '' : fm.pa || '', fv_ps: fm.ps === '1', fv_bn: fm.bn || '', fv_bb: fm.bb || '', fv_ib: fm.ib || '',
+      fv_ci: fm.ci || '', fv_ca: fm.ca || '', fv_pa: fm.ps === '1' ? fm.ca || '' : fm.pa || '', fv_ps: fm.ps === '1', fv_bn: fm.bn || '', fv_bb: fm.bb || '', fv_ib: fm.ib || '', fv_st: fm.st || '',
       in_ci: hf('ci'), in_ca: hf('ca'), in_pa: hf('pa'), in_bn: hf('bn'), in_bb: hf('bb'), in_ib: hf('ib'),
       in_ps: (e: Any) => { const on = !!e.target.checked; setForm((f) => ({ ...f, ps: on ? '1' : '' })); },
        fv_sk: fm.sk || PS, fv_et: fm.et || PS, fv_wt: fm.wt || PS, fv_pf: fm.pf || PS, gcM: fm.gender === 'MALE', gcF: fm.gender === 'FEMALE', gcT: fm.gender === 'TRANSGENDER',
       in_fn: hf('fn'), in_fa: hf('fa'), in_cn: (e: Any) => setForm((f) => ({ ...f, cn: formatEmpCnic(e.target.value) })), in_dob: hf('dob'), in_mb: (e: Any) => setForm((f) => ({ ...f, mb: formatEmpMobile(e.target.value) })), in_ds: hf('ds'), in_dj: hf('dj'), in_mw: hf('mw'),
-      in_sk: hf('sk'), in_et: hf('et'), in_wt: hf('wt'), in_pf: hf('pf'), gM: hg('MALE'), gF: hg('FEMALE'), gT: hg('TRANSGENDER'),
+      in_sk: hf('sk'), in_et: hf('et'), in_wt: hf('wt'), in_pf: hf('pf'), in_st: hf('st'), gM: hg('MALE'), gF: hg('FEMALE'), gT: hg('TRANSGENDER'),
       hasFormPhoto: !!fm.ph, noFormPhoto: !fm.ph, formPhoto: fm.ph || '',
       in_photo: (ev: Any) => {
         const file = ev.target.files && ev.target.files[0];

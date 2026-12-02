@@ -93,6 +93,7 @@ class EmployeeIn(BaseModel):
     iban: str | None = Field(default=None, max_length=40, description='Pakistan IBAN, PK + 22 characters (spaces allowed)', examples=['PK36SCBL0000001123456702'])
     photo: str | None = Field(default=None, max_length=300_000, description='data:image/jpeg;base64,… (about 200x200)')
     dependents: list[DependentIn] | None = Field(default=None, max_length=30, description='Family members. Leave out to keep the saved list; send [] to remove all.')
+    status: str = Field(default='Active', pattern='^(Active|Inactive|Separated|Retired|Deceased)$', description='Employee status')
 
 
 class EmployeeOut(EmployeeIn):
@@ -106,7 +107,7 @@ class EmployeeOut(EmployeeIn):
 
 
 class EmployeeStatusIn(BaseModel):
-    status: str = Field(pattern='^(Active|Inactive|Separated)$')
+    status: str = Field(pattern='^(Active|Inactive|Separated|Retired|Deceased)$')
 
 
 # ---------------------------------------------------------------- contributions and challans
