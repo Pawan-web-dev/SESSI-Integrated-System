@@ -50,7 +50,7 @@ export function LoginPage() {
   const submit = async () => {
     setSuccess('');
     const id = loginId.trim();
-    const code = captchaInput.trim().toUpperCase();
+    const code = captchaInput.trim();
     if (!id || !password) return setError('Enter your login ID and password.');
     if (!code) return setError('Enter the security code shown in the image.');
     if (code !== captchaText(captcha)) {
