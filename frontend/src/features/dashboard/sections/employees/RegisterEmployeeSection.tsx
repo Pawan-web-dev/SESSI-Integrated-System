@@ -136,6 +136,15 @@ export function RegisterEmployeeSection({ v }: ViewProps) {
               <Field id="mw" label="Monthly Wages">
                 <input id="mw" className={INPUT} placeholder="Enter monthly wages" value={v.fv_mw} onChange={v.in_mw} inputMode="numeric" />
               </Field>
+              <Field id="st" label="Status">
+                <select id="st" className={INPUT} value={v.fv_st} onChange={v.in_st}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Separated">Separated</option>
+                  <option value="Retired">Retired</option>
+                  <option value="Deceased">Deceased</option>
+                </select>
+              </Field>
             </div>
           </fieldset>
 

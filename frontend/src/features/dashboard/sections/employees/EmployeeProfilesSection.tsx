@@ -111,6 +111,41 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
             </div>
           </div>
         </>) : null}
+        {v.statusOpen ? (<>
+          <div role={"alertdialog"} className="mt-3 bg-white border border-solid border-essi-line rounded-[10px] p-4">
+            <div className="font-bold text-essi-dark">
+              {"Change status of "}{v.pName}
+            </div>
+            <p className="mt-1.5 mx-0 mb-3 text-[14px] text-ink-muted">
+              {"Set a new status and the reason for the change."}
+            </p>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-y-3 gap-x-4 mb-3">
+              <div className="flex flex-col gap-1.5 text-[14px]">
+                <label className="font-semibold text-ink">{"New status"}</label>
+                <select className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white" value={v.statusSel || 'Active'} onChange={(e) => void v.setStatusSel(e.target.value)}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Separated">Separated</option>
+                  <option value="Retired">Retired</option>
+                  <option value="Deceased">Deceased</option>
+                </select>
+                <span id="statusSelHelp" className="text-[12px] text-ink-muted">{"Employee details are kept; only the status changes."}</span>
+              </div>
+              <div className="flex flex-col gap-1.5 text-[14px]">
+                <label className="font-semibold text-ink">{"Reason"}</label>
+                <input className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white" aria-describedby="statusSelHelp" value={v.statusReason || ''} onChange={(e) => void v.setStatusReason(e.target.value)} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <button onClick={v.statusOk} className="min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] font-semibold bg-essi-dark text-white border-0">
+                {"Save"}
+              </button>
+              <button onClick={v.closeP} className="min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] font-semibold bg-white text-essi-green border border-solid border-essi-green">
+                {"Cancel"}
+              </button>
+            </div>
+          </div>
+        </>) : null}
         <div className="mt-3.5 bg-white border border-solid border-essi-line rounded-lg">
           <div className="py-2.5 px-3.5 bg-[#eaf6ee] border-b border-b-essi-line">
             <button onClick={v.goReg} className="min-h-[44px] py-0 px-4 border-0 rounded-lg bg-essi-green text-white text-[14px]">

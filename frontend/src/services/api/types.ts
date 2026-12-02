@@ -202,6 +202,8 @@ export interface EmployeeInput {
   photo: string | null;
   /** family members; leave out to keep the saved list, [] removes all */
   dependents?: DependentInput[];
+  /** employee status */
+  status?: 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased';
 }
 export type DependentSource = 'FRC' | 'Manual' | 'NADRA';
 /** A family member of an employee (read from the FRC or typed in). */
@@ -226,7 +228,8 @@ export interface Dependent extends DependentInput {
 }
 export interface Employee extends Omit<EmployeeInput, 'dependents'> {
   id: number;
-  status: 'Active' | 'Inactive' | 'Separated';
+  status: 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased';
+  status_reason: string | null;
   /** permanent ESSI worker number W-YY-DDD-NNNNNN-C */
   worker_no: string | null;
   /** the same number as digits only (261020045736) */
