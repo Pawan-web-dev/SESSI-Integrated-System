@@ -80,3 +80,12 @@ def test_contact_codes_must_match(client):
 def test_admin_endpoints_need_sign_in(client):
     assert client.get(f'{API}/admin/applications').status_code == 401
     assert client.post(f'{API}/admin/login', json={'username': 'admin', 'password': 'wrong'}).status_code == 401
+
+
+def test_division_saved_with_district(client, admin_headers):
+    assert _submit(client, 1, division='Hyderabad').json()['detail'] == 'The district does not belong to the chosen division.'
+    assert _submit(client, 2, division='Karachi').status_code == 201
+    assert _submit(client, 3).status_code == 201  # division left out: worked out from the district
+    for item in client.get(f'{API}/admin/applications', headers=admin_headers).json()['items']:
+        detail = client.get(f'{API}/admin/applications/{item["id"]}', headers=admin_headers).json()
+        assert (detail['division'], detail['district']) == ('Karachi', 'Malir')

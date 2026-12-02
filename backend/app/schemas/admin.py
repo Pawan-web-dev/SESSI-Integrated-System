@@ -73,7 +73,12 @@ class AdminWorkerDetailOut(AdminWorkerOut):
     payment_frequency: str | None
     date_joined: date | None
     monthly_wage: int | None
-    bank_account: str | None
+    city: str | None = None
+    current_address: str | None = None
+    permanent_address: str | None = None
+    bank_name: str | None = None
+    bank_branch: str | None = None
+    iban: str | None = None
     dependents_list: list[DependentOut]
 
 
@@ -84,6 +89,7 @@ class AdminEmployerOut(BaseModel):
     status: str
     business_type: str
     industry: str
+    division: str | None = None
     district: str
     contact_person: str
     contact_mobile: str

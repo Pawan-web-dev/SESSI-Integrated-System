@@ -79,10 +79,17 @@ class PartnerEmployeeOut(BaseModel):
     employment_type: str
     date_joined: date | None
     status: str
-    employer_name: str
-    employer_city: str
-    employer_address: str
+    company_name: str
+    company_city: str
+    company_address: str
+    city: str | None
+    current_address: str | None
+    permanent_address: str | None
+    bank_name: str | None
+    bank_branch: str | None
+    iban: str | None
     created_at: datetime
+    updated_at: datetime | None
 
 
 class PartnerEmployeePage(BaseModel):

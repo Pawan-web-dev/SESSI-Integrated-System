@@ -154,7 +154,7 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
 function ApplicationDetails({ application: a }: { application: ApplicationDetail }) {
   const rows: [string, string][] = [
     ['Application No.', a.app_no], ['Submitted', formatDateTime(a.submitted_at)], ['Company', a.employer_name], ['Business type', a.business_type],
-    ['Industry', `${a.industry} (code ${a.industry_code})`], ['Address', `${a.address}, ${a.district}`], ['SECP / NTN / SRB', `${a.secp_no} / ${a.ntn} / ${a.srb_no}`],
+    ['Industry', `${a.industry} (code ${a.industry_code})`], ['Address', `${a.address}, ${a.district}${a.division ? ', ' + a.division + ' Division' : ''}`], ['SECP / NTN / SRB', `${a.secp_no} / ${a.ntn} / ${a.srb_no}`],
     ['Applicant', a.applicant + (a.designation ? ` (${a.designation})` : '')], ['CNIC', a.cnic], ['Mobile / Email', `${a.mobile} / ${a.email}`],
     ['Expected workers', String(a.expected_workers ?? '-')], ['Directorate', `${a.directorate} (code ${a.directorate_code})`],
     [a.employer_no ? 'Employer No.' : 'Employer No. on approval', a.employer_no || a.employer_no_on_approval],

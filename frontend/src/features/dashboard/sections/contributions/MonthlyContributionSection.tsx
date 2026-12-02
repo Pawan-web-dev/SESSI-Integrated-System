@@ -15,7 +15,7 @@ export function MonthlyContributionSection({ v, P }: ViewProps) {
             </path>
           </svg>
           <span>
-            {"Employer Name: "}
+            {"Company Name: "}
             <b>
               {P.coName}
             </b>

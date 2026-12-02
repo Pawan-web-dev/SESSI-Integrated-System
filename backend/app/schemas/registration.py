@@ -43,6 +43,7 @@ class RegistrationIn(BaseModel):
     business_address: str = Field(min_length=3, max_length=300)
     business_type: str = Field(min_length=2, max_length=60)
     industry_code: str = Field(min_length=2, max_length=2, examples=['91'])
+    division: str | None = Field(default=None, examples=['Karachi'], description='Division of Sindh; worked out from the district when left out')
     district: str = Field(examples=['Malir'])
     secp_no: str = Field(min_length=1, max_length=40)
     ntn: str = Field(min_length=1, max_length=20)
@@ -132,6 +133,7 @@ class ApplicationDetailOut(ApplicationOut):
     industry: str
     industry_code: str
     address: str
+    division: str | None = None
     district: str
     directorate: str
     directorate_code: str

@@ -25,7 +25,7 @@ export function NewChangeRequestSection({ v }: ViewProps) {
                   {"--- Please Select ---"}
                 </option>
                 <option>
-                  {"Employer Name"}
+                  {"Company Name"}
                 </option>
                 <option>
                   {"Business Type"}

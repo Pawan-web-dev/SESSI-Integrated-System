@@ -88,7 +88,7 @@ const CR_COLOR: Record<string, string> = { 'Pending Review': '#b45309', 'Under R
 
 /* ---------------------------------------------------------------- change requests: form label -> server field */
 const CR_FIELDS: { label: string; field: string; doc: string; need: boolean; current: (p: Any) => string }[] = [
-  { label: 'Employer Name', field: 'name', doc: 'Amended SECP certificate or registration letter', need: true, current: (p) => p.name },
+  { label: 'Company Name', field: 'name', doc: 'Amended SECP certificate or registration letter', need: true, current: (p) => p.name },
   { label: 'Business Type', field: 'business_type', doc: 'SECP certificate showing the new business type', need: true, current: (p) => p.business_type },
   { label: 'Industry Classification', field: 'industry_code', doc: 'Proof of the change in principal business activity (amended SECP / NTN record). Needs approval by the Competent Authority; the Employer No. does not change', need: true, current: (p) => p.industry },
   { label: 'SECP Certificate No.', field: 'secp_no', doc: 'New SECP certificate', need: true, current: (p) => p.secp_no },
@@ -231,7 +231,9 @@ export function useDashboardModel() {
     setForm({
       ph: e.photo || '', fn: e.full_name, fa: e.father_name, gender: e.gender, cn: e.cnic, dob: fromIsoDate(e.date_of_birth), mb: e.mobile, ds: e.designation,
       sk: e.skill_level || '', et: e.employment_type, wt: e.wage_type || '', pf: e.payment_frequency || '', dj: fromIsoDate(e.date_joined),
-      mw: e.monthly_wage != null ? String(e.monthly_wage) : '', ba: e.bank_account || '',
+      mw: e.monthly_wage != null ? String(e.monthly_wage) : '',
+      ci: e.city || '', ca: e.current_address || '', pa: e.permanent_address || '', ps: e.permanent_same_as_current ? '1' : '',
+      bn: e.bank_name || '', bb: e.bank_branch || '', ib: e.iban || '',
     });
     setDeps((e.dependents ?? []).map(toDraft));
     go('Employee Management|Register Employee');
@@ -255,12 +257,26 @@ export function useDashboardModel() {
     if (dob === 'invalid' || joined === 'invalid') return setFormErr('Enter dates as DD/MM/YYYY, for example 12/03/1988.');
     const wage = (f.mw || '').replace(/[,\s]/g, '');
     if (wage && !/^\d+$/.test(wage)) return setFormErr('Monthly wages must be a whole number of rupees.');
+    const same = f.ps === '1';
+    const lack: string[] = [];
+    if (bad(f.ci)) lack.push('City');
+    if (bad(f.ca)) lack.push('Current Address');
+    if (!same && bad(f.pa)) lack.push('Permanent Address');
+    if (bad(f.bn)) lack.push('Bank Name');
+    if (bad(f.bb)) lack.push('Branch');
+    if (bad(f.ib)) lack.push('IBAN');
+    if (lack.length) return setFormErr('Please fill in: ' + lack.join(', ') + '.');
+    const iban = (f.ib || '').replace(/\s/g, '').toUpperCase();
+    if (iban && !/^PK\d{2}[A-Z]{4}\d{16}$/.test(iban)) return setFormErr('IBAN must look like PK36SCBL0000001123456702 (24 characters, starting with PK).');
     const dependents = draftsToInput(deps);
     if (typeof dependents === 'string') return setFormErr(dependents);
     const body: EmployeeInput = {
       full_name: f.fn.trim(), father_name: f.fa.trim(), gender: f.gender, cnic: f.cn.trim(), date_of_birth: dob, mobile: f.mb.trim(), designation: f.ds.trim(),
       skill_level: pick(f.sk), employment_type: f.et, wage_type: pick(f.wt), payment_frequency: pick(f.pf), date_joined: joined,
-      monthly_wage: wage ? Number(wage) : null, bank_account: (f.ba || '').trim() || null, photo: f.ph || null, dependents,
+      monthly_wage: wage ? Number(wage) : null, photo: f.ph || null, dependents,
+      city: (f.ci || '').trim() || null, current_address: (f.ca || '').trim() || null, permanent_same_as_current: same,
+      permanent_address: same ? (f.ca || '').trim() || null : (f.pa || '').trim() || null,
+      bank_name: (f.bn || '').trim() || null, bank_branch: (f.bb || '').trim() || null, iban: iban || null,
     };
     void run(async () => {
       const saved = editId ? await updateEmployee({ id: editId, body }).unwrap() : await createEmployee(body).unwrap();
@@ -420,7 +436,7 @@ export function useDashboardModel() {
     const pFields = pr
       ? ([['Father’s name', pr.father_name], ['Gender', pr.gender], ['Date of birth', fromIsoDate(pr.date_of_birth)], ['Mobile', pr.mobile], ['Designation', pr.designation],
           ['Skill level', pr.skill_level], ['Employment type', pr.employment_type], ['Wage type', pr.wage_type], ['Payment frequency', pr.payment_frequency],
-          ['Date of joining', fromIsoDate(pr.date_joined)], ['Monthly wages', pr.monthly_wage != null ? formatAmount(pr.monthly_wage) : ''], ['Bank account', pr.bank_account], ['Status', pr.status]] as [string, string | null][])
+          ['Date of joining', fromIsoDate(pr.date_joined)], ['Monthly wages', pr.monthly_wage != null ? formatAmount(pr.monthly_wage) : ''], ['City', pr.city ?? null], ['Current address', pr.current_address ?? null], ['Permanent address', pr.permanent_address ?? null], ['Bank name', pr.bank_name ?? null], ['Bank branch', pr.bank_branch ?? null], ['IBAN', pr.iban ?? null], ['Status', pr.status]] as [string, string | null][])
           .map(([l, val]) => ({ l, v: val || '-' }))
       : [];
     const hf = (k: string) => (e: Any) => {
@@ -597,8 +613,11 @@ export function useDashboardModel() {
       delOk: () => { if (pr) void delEmp(pr); }, sepOk: () => { if (pr) void setStatus(pr, 'Separated'); }, revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
       fv_fn: fm.fn || '', fv_fa: fm.fa || '', fv_cn: fm.cn || '', fv_dob: fm.dob || '', fv_mb: fm.mb || '', fv_ds: fm.ds || '', fv_dj: fm.dj || '', fv_mw: fm.mw || '',
-      fv_ba: fm.ba || '', fv_sk: fm.sk || PS, fv_et: fm.et || PS, fv_wt: fm.wt || PS, fv_pf: fm.pf || PS, gcM: fm.gender === 'MALE', gcF: fm.gender === 'FEMALE', gcT: fm.gender === 'TRANSGENDER',
-      in_fn: hf('fn'), in_fa: hf('fa'), in_cn: hf('cn'), in_dob: hf('dob'), in_mb: hf('mb'), in_ds: hf('ds'), in_dj: hf('dj'), in_mw: hf('mw'), in_ba: hf('ba'),
+      fv_ci: fm.ci || '', fv_ca: fm.ca || '', fv_pa: fm.ps === '1' ? fm.ca || '' : fm.pa || '', fv_ps: fm.ps === '1', fv_bn: fm.bn || '', fv_bb: fm.bb || '', fv_ib: fm.ib || '',
+      in_ci: hf('ci'), in_ca: hf('ca'), in_pa: hf('pa'), in_bn: hf('bn'), in_bb: hf('bb'), in_ib: hf('ib'),
+      in_ps: (e: Any) => { const on = !!e.target.checked; setForm((f) => ({ ...f, ps: on ? '1' : '' })); },
+       fv_sk: fm.sk || PS, fv_et: fm.et || PS, fv_wt: fm.wt || PS, fv_pf: fm.pf || PS, gcM: fm.gender === 'MALE', gcF: fm.gender === 'FEMALE', gcT: fm.gender === 'TRANSGENDER',
+      in_fn: hf('fn'), in_fa: hf('fa'), in_cn: hf('cn'), in_dob: hf('dob'), in_mb: hf('mb'), in_ds: hf('ds'), in_dj: hf('dj'), in_mw: hf('mw'),
       in_sk: hf('sk'), in_et: hf('et'), in_wt: hf('wt'), in_pf: hf('pf'), gM: hg('MALE'), gF: hg('FEMALE'), gT: hg('TRANSGENDER'),
       hasFormPhoto: !!fm.ph, noFormPhoto: !fm.ph, formPhoto: fm.ph || '',
       in_photo: (ev: Any) => {

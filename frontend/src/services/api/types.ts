@@ -71,6 +71,7 @@ export interface ApplicationDetail extends Application {
   industry: string;
   industry_code: string;
   address: string;
+  division?: string | null;
   district: string;
   directorate: string;
   directorate_code: string;
@@ -119,6 +120,7 @@ export interface RegistrationRequest {
   business_address: string;
   business_type: string;
   industry_code: string;
+  division?: string;
   district: string;
   secp_no: string;
   ntn: string;
@@ -160,6 +162,7 @@ export interface EmployerProfile {
   ntn: string;
   srb_no: string;
   address: string;
+  division?: string | null;
   district: string;
   province: string;
   gps: string | null;
@@ -186,7 +189,15 @@ export interface EmployeeInput {
   payment_frequency: string | null;
   date_joined: string | null;
   monthly_wage: number | null;
-  bank_account: string | null;
+  city: string | null;
+  current_address: string | null;
+  permanent_address: string | null;
+  /** true: the permanent address is the current address */
+  permanent_same_as_current?: boolean;
+  bank_name: string | null;
+  bank_branch: string | null;
+  /** Pakistan IBAN, 24 characters */
+  iban: string | null;
   /** 200x200 JPEG data URL */
   photo: string | null;
   /** family members; leave out to keep the saved list, [] removes all */
@@ -252,6 +263,7 @@ export interface AdminEmployer {
   status: 'approved' | 'pending' | 'rejected' | 'closed';
   business_type: string;
   industry: string;
+  division?: string | null;
   district: string;
   contact_person: string;
   contact_mobile: string;
@@ -291,13 +303,18 @@ export interface AdminEmployerDetail extends AdminEmployer {
   employees_list: AdminWorker[];
 }
 export interface AdminWorkerDetail extends AdminWorker {
+  city?: string | null;
+  current_address?: string | null;
+  permanent_address?: string | null;
+  bank_name?: string | null;
+  bank_branch?: string | null;
+  iban?: string | null;
   date_of_birth: string | null;
   skill_level: string | null;
   wage_type: string | null;
   payment_frequency: string | null;
   date_joined: string | null;
   monthly_wage: number | null;
-  bank_account: string | null;
   dependents_list: Dependent[];
 }
 export interface ContributionLine {

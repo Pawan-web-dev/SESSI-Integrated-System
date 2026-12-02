@@ -29,8 +29,8 @@ employees_router = APIRouter(prefix='/partner/employees', tags=['Partners – em
 @employees_router.get('', response_model=PartnerEmployeePage)
 def list_employees(partner: CurrentPartner, db: DB, limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
                    status: str | None = Query(None, description='Active | Inactive …'),
-                   updated_since: datetime | None = Query(None, description='Only records created on/after this time (ISO 8601)')):
-    """Employee records, page by page. Only partner keys of type HMIS may call this."""
+                   updated_since: datetime | None = Query(None, description='Only records added or changed on/after this time (ISO 8601)')):
+    """Employee records, newest first, page by page. Only partner keys of type HMIS may call this."""
     if partner.kind != 'HMIS':
         raise HTTPException(403, 'This key is not allowed to read employee data.')
     return partner_employees.list_employees(db, f'partner:{partner.id}:{partner.name}'[:120], limit, offset, status, updated_since)

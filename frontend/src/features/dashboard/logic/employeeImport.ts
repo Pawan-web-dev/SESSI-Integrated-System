@@ -36,18 +36,19 @@ const ALIASES: Record<string, string> = {
   wagetype: 'wage_type',
   paymentfrequency: 'payment_frequency',
   monthlywages: 'monthly_wage', monthlywage: 'monthly_wage', wages: 'monthly_wage', wage: 'monthly_wage', salary: 'monthly_wage',
-  bankaccount: 'bank_account', bankaccountnumber: 'bank_account', accountnumber: 'bank_account',
+  city: 'city', currentaddress: 'current_address', address: 'current_address', permanentaddress: 'permanent_address',
+  bankname: 'bank_name', branch: 'bank_branch', bankbranch: 'bank_branch', branchcode: 'bank_branch', iban: 'iban', ibannumber: 'iban',
   mobile: 'mobile', mobileno: 'mobile', mobilenumber: 'mobile', phone: 'mobile',
 };
 
 /** Column headings of the downloadable template. */
-export const TEMPLATE_COLUMNS = ['Full Name', 'Father’s Name', 'Gender', 'CNIC No.', 'Date of Birth', 'Mobile No.', 'Designation', 'Skill Level', 'Employment Type', 'Wage Type', 'Payment Frequency', 'Date of Joining', 'Monthly Wages', 'Bank Account'];
+export const TEMPLATE_COLUMNS = ['Full Name', 'Father’s Name', 'Gender', 'CNIC No.', 'Date of Birth', 'Mobile No.', 'Designation', 'Skill Level', 'Employment Type', 'Wage Type', 'Payment Frequency', 'Date of Joining', 'Monthly Wages', 'City', 'Current Address', 'Permanent Address', 'Bank Name', 'Branch', 'IBAN'];
 
 /** Demo employees used by "Try with sample data" and the downloadable templates (same order as TEMPLATE_COLUMNS). */
 export const SAMPLE_ROWS: string[][] = [
-  ['Zainab Ahmed', 'Ahmed Khan', 'FEMALE', '42101-5550001-1', '14/06/1992', '0300-5550001', 'Accounts Clerk', 'Skilled', 'Permanent', 'Monthly', 'Monthly', '01/03/2024', '45000', '0001-5550001'],
-  ['Hamza Siddiqui', 'Siddique Ali', 'MALE', '42201-5550002-3', '02/11/1989', '0321-5550002', 'Machine Operator', 'Semi-Skilled', 'Contractual', 'Monthly', 'Monthly', '15/04/2024', '38000', '0001-5550002'],
-  ['Naeem Baloch', 'Gul Baloch', 'MALE', '42301-5550003-5', '23/01/1995', '0333-5550003', 'Helper', 'Unskilled', 'Daily Wages', 'Daily', 'Daily', '10/05/2024', '37000', '0001-5550003'],
+  ['Zainab Ahmed', 'Ahmed Khan', 'FEMALE', '42101-5550001-1', '14/06/1992', '0300-5550001', 'Accounts Clerk', 'Skilled', 'Permanent', 'Monthly', 'Monthly', '01/03/2024', '45000', 'Karachi', 'House 12, Gulshan-e-Iqbal', 'House 12, Gulshan-e-Iqbal', 'Habib Bank Limited', 'Gulshan Branch', 'PK36SCBL0000001123456702'],
+  ['Hamza Siddiqui', 'Siddique Ali', 'MALE', '42201-5550002-3', '02/11/1989', '0321-5550002', 'Machine Operator', 'Semi-Skilled', 'Contractual', 'Monthly', 'Monthly', '15/04/2024', '38000', 'Hyderabad', 'Flat 4, Latifabad', 'Village Naseem, Tando Jam', 'Meezan Bank', 'Latifabad Branch', 'PK36SCBL0000001123456702'],
+  ['Naeem Baloch', 'Gul Baloch', 'MALE', '42301-5550003-5', '23/01/1995', '0333-5550003', 'Helper', 'Unskilled', 'Daily Wages', 'Daily', 'Daily', '10/05/2024', '37000', 'Karachi', 'Plot 7, Korangi', 'Plot 7, Korangi', 'United Bank Limited', 'Korangi Branch', 'PK36SCBL0000001123456702'],
 ];
 
 export function sampleCsv(): string {
@@ -55,7 +56,7 @@ export function sampleCsv(): string {
 }
 
 export function sampleJson(): string {
-  const keys = ['full_name', 'father_name', 'gender', 'cnic', 'date_of_birth', 'mobile', 'designation', 'skill_level', 'employment_type', 'wage_type', 'payment_frequency', 'date_joined', 'monthly_wage', 'bank_account'];
+  const keys = ['full_name', 'father_name', 'gender', 'cnic', 'date_of_birth', 'mobile', 'designation', 'skill_level', 'employment_type', 'wage_type', 'payment_frequency', 'date_joined', 'monthly_wage', 'city', 'current_address', 'permanent_address', 'bank_name', 'bank_branch', 'iban'];
   return JSON.stringify({ employees: SAMPLE_ROWS.map((r) => Object.fromEntries(keys.map((k, i) => [k, k === 'monthly_wage' ? Number(r[i]) : r[i]]))) }, null, 2);
 }
 
@@ -146,6 +147,14 @@ export function validateRows(raw: RawRow[], existingCnics: string[]): ParsedRow[
     const father = missing('father_name', 'Father Name');
     const designation = missing('designation', 'Designation');
     const mobile = missing('mobile', 'Mobile Number');
+    const city = missing('city', 'City');
+    const currentAddress = missing('current_address', 'Current Address');
+    const permanentAddress = missing('permanent_address', 'Permanent Address');
+    const bankName = missing('bank_name', 'Bank Name');
+    const bankBranch = missing('bank_branch', 'Branch');
+    const iban = text('iban').replace(/\s/g, '').toUpperCase();
+    if (!iban) errors.push('IBAN is missing');
+    else if (!/^PK\d{2}[A-Z]{4}\d{16}$/.test(iban)) errors.push('IBAN must be 24 characters starting with PK');
 
     const digits = text('cnic').replace(/\D/g, '');
     let cnic = text('cnic');
@@ -187,7 +196,8 @@ export function validateRows(raw: RawRow[], existingCnics: string[]): ParsedRow[
       ? null
       : {
           full_name: name, father_name: father, gender: gender!, cnic, date_of_birth: dob === 'invalid' ? null : dob, mobile, designation, skill_level: skill, employment_type: type!,
-          wage_type: wageType, payment_frequency: frequency, date_joined: joined === 'invalid' ? null : joined, monthly_wage: wageText ? Number(wageText) : null, bank_account: text('bank_account') || null, photo: null,
+          wage_type: wageType, payment_frequency: frequency, date_joined: joined === 'invalid' ? null : joined, monthly_wage: wageText ? Number(wageText) : null, city, current_address: currentAddress, permanent_address: permanentAddress,
+          permanent_same_as_current: permanentAddress.toLowerCase() === currentAddress.toLowerCase(), bank_name: bankName, bank_branch: bankBranch, iban, photo: null,
         };
     return { line: idx + 1, name, cnic: cnic || text('cnic'), designation, input, errors };
   });

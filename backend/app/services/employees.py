@@ -1,4 +1,6 @@
 """Employees of an establishment."""
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -9,6 +11,14 @@ from app.services.errors import NotFound, ServiceError
 from app.services.formatting import format_cnic, format_mobile
 from app.services.notify import audit
 from app.services.worker_no import link_employee, number_dependents
+
+
+def valid_iban(iban: str) -> bool:
+    """Pakistan IBAN: PK, 2 check digits, 4-letter bank code, 16 digits; the ISO 7064 mod-97 check must pass."""
+    if not re.fullmatch(r'PK\d{2}[A-Z]{4}\d{16}', iban):
+        return False
+    moved = iban[4:] + iban[:4]
+    return int(''.join(str(int(ch, 36)) for ch in moved)) % 97 == 1
 
 
 def list_employees(db: Session, employer: Employer) -> list[Employee]:
@@ -36,7 +46,21 @@ def _clean(db: Session, employer: Employer, data: EmployeeIn, current_id: int | 
     clash = db.scalars(select(Employee).where(Employee.employer_id == employer.id, Employee.cnic == cnic)).first()
     if clash and clash.id != current_id:
         raise ServiceError('This CNIC is already registered.', 409)
+    iban = None
+    if data.iban and data.iban.strip():
+        iban = ''.join(data.iban.split()).upper()
+        if not valid_iban(iban):
+            raise ServiceError('Enter a valid IBAN, for example PK36SCBL0000001123456702 (24 characters).')
+    text = lambda v: ' '.join(v.split()) or None if v else None  # noqa: E731
+    current = text(data.current_address)
+    permanent = current if data.permanent_same_as_current else text(data.permanent_address)
+    missing = [label for label, value in (('City', text(data.city)), ('Current address', current), ('Permanent address', permanent),
+                                          ('Bank name', text(data.bank_name)), ('Bank branch', text(data.bank_branch)), ('IBAN', iban)) if not value]
+    if missing:
+        raise ServiceError('Please fill in: ' + ', '.join(missing) + '.')
     values = data.model_dump(exclude={'dependents'})
+    values.update(iban=iban, city=text(data.city), current_address=current, permanent_address=permanent,
+                  bank_name=text(data.bank_name), bank_branch=text(data.bank_branch))
     values.update(cnic=cnic, mobile=mobile, full_name=data.full_name.strip(), father_name=data.father_name.strip())
     return values
 

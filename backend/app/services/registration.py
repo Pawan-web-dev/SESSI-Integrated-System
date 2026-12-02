@@ -18,7 +18,7 @@ from app.services.ein import issue_ein, preview_next_ein
 from app.services.errors import NotFound, ServiceError
 from app.services.files import save_file
 from app.services.formatting import format_cnic, format_mobile
-from app.services.master_data import directorate_for_district
+from app.services.master_data import directorate_for_district, division_of_district
 from app.services.notify import audit, send_message
 
 settings = get_settings()
@@ -126,6 +126,9 @@ def submit_registration(db: Session, data: RegistrationIn) -> RegistrationApplic
     directorate = directorate_for_district(db, data.district)
     if not directorate:
         raise ServiceError('Choose a valid district.')
+    division = division_of_district(data.district)
+    if data.division and data.division != division:
+        raise ServiceError('The district does not belong to the chosen division.')
     missing = [label for key, label in REQUIRED_DOCUMENTS.items() if not (data.documents.get(key) or '').strip()]
     if missing:
         raise ServiceError('Please upload: ' + ', '.join(missing) + '.')
@@ -153,7 +156,7 @@ def submit_registration(db: Session, data: RegistrationIn) -> RegistrationApplic
     employer = Employer(
         status=PENDING, name=data.employer_name.strip(), business_type=data.business_type, industry_code=industry.code,
         directorate_code=directorate.code, secp_no=data.secp_no.strip(), ntn=data.ntn.strip(), srb_no=data.srb_no.strip(),
-        address=data.business_address.strip(), district=data.district, province='Sindh', gps=data.gps,
+        address=data.business_address.strip(), division=division, district=data.district, province='Sindh', gps=data.gps,
         contact_person=data.contact_person.strip(), designation=data.designation.strip(), contact_mobile=contact_mobile,
         contact_email=str(data.contact_email).lower(), office_phone=data.office_phone, expected_workers=data.expected_workers,
         operations_started=data.operations_started,
@@ -226,6 +229,7 @@ def application_detail(db: Session, app: RegistrationApplication) -> dict:
         'industry': e.industry.name,
         'industry_code': e.industry_code,
         'address': e.address,
+        'division': e.division or division_of_district(e.district),
         'district': e.district,
         'directorate': e.directorate.name,
         'directorate_code': e.directorate_code,

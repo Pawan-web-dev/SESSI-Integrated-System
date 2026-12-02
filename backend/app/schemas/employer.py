@@ -29,6 +29,7 @@ class EmployerProfileOut(BaseModel):
     ntn: str
     srb_no: str
     address: str
+    division: str | None = None
     district: str
     province: str
     gps: str | None
@@ -83,7 +84,13 @@ class EmployeeIn(BaseModel):
     payment_frequency: str | None = None
     date_joined: date | None = None
     monthly_wage: int | None = Field(default=None, ge=0)
-    bank_account: str | None = None
+    city: str | None = Field(default=None, max_length=80)
+    current_address: str | None = Field(default=None, max_length=300)
+    permanent_address: str | None = Field(default=None, max_length=300)
+    permanent_same_as_current: bool = Field(default=False, description='When true the permanent address is the current address')
+    bank_name: str | None = Field(default=None, max_length=80)
+    bank_branch: str | None = Field(default=None, max_length=120)
+    iban: str | None = Field(default=None, max_length=40, description='Pakistan IBAN, PK + 22 characters (spaces allowed)', examples=['PK36SCBL0000001123456702'])
     photo: str | None = Field(default=None, max_length=300_000, description='data:image/jpeg;base64,… (about 200x200)')
     dependents: list[DependentIn] | None = Field(default=None, max_length=30, description='Family members. Leave out to keep the saved list; send [] to remove all.')
 
