@@ -34,6 +34,22 @@ export function isoDate(value: unknown): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Auto-format CNIC while typing as 00000-0000000-0 (13 digits, dashes inserted at positions 5 and 12). */
+export function formatCnic(value: string): string {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 13);
+  if (digits.length <= 5) return digits;
+  if (digits.length <= 12) return digits.slice(0, 5) + '-' + digits.slice(5);
+  return digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
+}
+
+/** Auto-format mobile number while typing as +92 followed by exactly 11 digits. */
+export function formatMobile(value: string): string {
+  const d = String(value ?? '').replace(/\D/g, '');
+  if (d.length === 0) return '';
+  const body = d.startsWith('92') ? d.slice(2) : d;
+  return '+92' + body.slice(0, 11);
+}
+
 /** Message for an applicant whose CNIC and/or e-mail already has an account; '' when neither does. */
 export function takenMessage(cnic: boolean, email: boolean): string {
   if (cnic && email) return 'This CNIC and email are already registered. Please log in instead.';
@@ -65,7 +81,7 @@ export function validateStep(step: Step, f: Fields, docs: Record<string, Uploade
     const pw = String(f.ap ?? '');
     if (bad(f, 'an')) return 'Enter the full name of the authorized person.';
     if (str(f, 'ac').replace(/\D/g, '').length !== 13) return 'CNIC must have 13 digits, for example 42101-1234567-1.';
-    if (!/^03\d{2}-?\d{7}$/.test(str(f, 'am'))) return 'Enter a valid mobile number, for example 0300-1234567.';
+    if (!/^\+92\d{11}$/.test(str(f, 'am'))) return 'Enter a valid mobile number starting with +92, for example +9230012345678.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(str(f, 'ae'))) return 'Enter a valid email address.';
     if (pw.length < 8 || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw)) return 'Password needs at least 8 characters, one capital letter and one number.';
     if (pw !== f.ap2) return 'Passwords do not match.';
@@ -237,6 +253,12 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     out['v_' + k] = f[k] ?? '';
     out['h_' + k] = (e: Any) => setF(k, e.target.value);
   });
+  /** Auto-format CNIC as 00000-0000000-0 while typing (digits only). */
+  out.v_ac = f.ac ?? '';
+  out.h_ac = (e: Any) => setF('ac', formatCnic(e.target.value));
+  /** Auto-format mobile as +92 followed by exactly 11 digits. */
+  out.v_am = f.am ?? '';
+  out.h_am = (e: Any) => setF('am', formatMobile(e.target.value));
   out.v_div = division;
   out.cnicTaken = takenMessage(taken.cnic, false);
   out.emailTaken = takenMessage(false, taken.email);
