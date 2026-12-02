@@ -101,13 +101,13 @@ export function RegisterEmployeeSection({ v }: ViewProps) {
                 </div>
               </div>
               <Field id="cn" label="CNIC No.">
-                <input id="cn" className={INPUT} placeholder="00000-0000000-0" value={v.fv_cn} onChange={v.in_cn} inputMode="numeric" />
+                <input id="cn" className={INPUT} placeholder="00000-0000000-0" value={v.fv_cn} onChange={v.in_cn} inputMode="numeric" maxLength={15} />
               </Field>
               <Field id="dob" label="Date of Birth">
                 <input id="dob" className={INPUT} placeholder="DD/MM/YYYY" value={v.fv_dob} onChange={v.in_dob} inputMode="numeric" />
               </Field>
               <Field id="mb" label="Mobile No.">
-                <input id="mb" className={INPUT} placeholder="03XX-XXXXXXX" value={v.fv_mb} onChange={v.in_mb} inputMode="tel" />
+                <input id="mb" className={INPUT} placeholder="+92XXXXXXXXXX" value={v.fv_mb} onChange={v.in_mb} inputMode="tel" maxLength={13} />
               </Field>
             </div>
           </fieldset>
@@ -168,7 +168,7 @@ export function RegisterEmployeeSection({ v }: ViewProps) {
                 <input id="bb" className={INPUT} placeholder="Branch name or code" value={v.fv_bb} onChange={v.in_bb} />
               </Field>
               <Field id="ib" label="IBAN">
-                <input id="ib" className={INPUT} placeholder="PK36SCBL0000001123456702" value={v.fv_ib} onChange={v.in_ib} maxLength={34} autoCapitalize="characters" />
+                <input id="ib" className={INPUT} placeholder="PK36SCBL0000001123456702" value={v.fv_ib} onChange={v.in_ib} maxLength={24} autoCapitalize="characters" />
               </Field>
             </div>
           </fieldset>
