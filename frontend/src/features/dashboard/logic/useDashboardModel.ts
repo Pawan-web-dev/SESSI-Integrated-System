@@ -443,6 +443,23 @@ export function useDashboardModel() {
       const value = e.target.value;
       setForm((f) => ({ ...f, [k]: value }));
     };
+
+    /** Auto-format CNIC while typing as 00000-0000000-0 (13 digits, dashes inserted at positions 5 and 12). */
+    const formatEmpCnic = (value: string) => {
+      const digits = String(value ?? '').replace(/\D/g, '').slice(0, 13);
+      if (digits.length <= 5) return digits;
+      if (digits.length <= 12) return digits.slice(0, 5) + '-' + digits.slice(5);
+      return digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
+    };
+
+    /** Auto-format mobile while typing as +92 followed by exactly 10 digits. */
+    const formatEmpMobile = (value: string) => {
+      const d = String(value ?? '').replace(/\D/g, '');
+      if (d.length === 0) return '';
+      const body = d.startsWith('92') ? d.slice(2) : d;
+      return '+92' + body.slice(0, 10);
+    };
+
     const hg = (g: string) => () => setForm((f) => ({ ...f, gender: g }));
 
     /* contributions & challans */
@@ -617,7 +634,7 @@ export function useDashboardModel() {
       in_ci: hf('ci'), in_ca: hf('ca'), in_pa: hf('pa'), in_bn: hf('bn'), in_bb: hf('bb'), in_ib: hf('ib'),
       in_ps: (e: Any) => { const on = !!e.target.checked; setForm((f) => ({ ...f, ps: on ? '1' : '' })); },
        fv_sk: fm.sk || PS, fv_et: fm.et || PS, fv_wt: fm.wt || PS, fv_pf: fm.pf || PS, gcM: fm.gender === 'MALE', gcF: fm.gender === 'FEMALE', gcT: fm.gender === 'TRANSGENDER',
-      in_fn: hf('fn'), in_fa: hf('fa'), in_cn: hf('cn'), in_dob: hf('dob'), in_mb: hf('mb'), in_ds: hf('ds'), in_dj: hf('dj'), in_mw: hf('mw'),
+      in_fn: hf('fn'), in_fa: hf('fa'), in_cn: (e: Any) => setForm((f) => ({ ...f, cn: formatEmpCnic(e.target.value) })), in_dob: hf('dob'), in_mb: (e: Any) => setForm((f) => ({ ...f, mb: formatEmpMobile(e.target.value) })), in_ds: hf('ds'), in_dj: hf('dj'), in_mw: hf('mw'),
       in_sk: hf('sk'), in_et: hf('et'), in_wt: hf('wt'), in_pf: hf('pf'), gM: hg('MALE'), gF: hg('FEMALE'), gT: hg('TRANSGENDER'),
       hasFormPhoto: !!fm.ph, noFormPhoto: !fm.ph, formPhoto: fm.ph || '',
       in_photo: (ev: Any) => {
