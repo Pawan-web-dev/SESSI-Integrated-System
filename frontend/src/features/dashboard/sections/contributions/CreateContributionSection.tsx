@@ -2,6 +2,19 @@
 import React from 'react';
 import type { Any, ViewProps } from '@/types/view';
 
+const HEAD = ['Sr. No.', 'Full Name', 'CNIC No.', 'Mobile No.', 'Employment Type', 'Wage Rate Type', 'Employee Wage', 'Working Days', 'Wage Pay to Employee', 'Wage to pay Contribution', 'Amount'];
+const INPUT = 'min-h-[36px] box-border border border-solid rounded bg-white py-1 px-2 text-[13px] text-center font-[inherit]';
+
+/** A table cell on wide screens; on phones each row is a card and the cell shows its column name. */
+function Cell({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <td className="flex items-center justify-between gap-3 md:table-cell p-2.5 border border-solid border-essi-line text-[13px] md:text-center text-right">
+      <span className="md:hidden font-semibold text-essi-dark text-left">{label}</span>
+      {children}
+    </td>
+  );
+}
+
 export function CreateContributionSection({ v, P }: ViewProps) {
   return (
     <>
@@ -57,10 +70,10 @@ export function CreateContributionSection({ v, P }: ViewProps) {
             </b>
           </div>
         </div>
-        <div className="flex flex-wrap justify-between items-end gap-3.5 mt-4">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:items-end gap-3.5 mt-4">
           <div className="flex flex-col gap-1.5 text-[14px] font-semibold text-essi-dark">
             {"Contribution Month *"}
-            <span className="flex items-center justify-between gap-7.5 min-h-[44px] min-w-[240px] box-border py-0 px-3 border border-solid border-[#bbb] rounded-md bg-white font-normal text-ink">
+            <span className="flex items-center justify-between gap-7.5 min-h-[44px] sm:min-w-[240px] w-full sm:w-auto box-border py-0 px-3 border border-solid border-[#bbb] rounded-md bg-white font-normal text-ink">
               {v.ccMonthLabel}
               <svg width={"18"} height={"18"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} className="flex-none">
                 <path d={"M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"}>
@@ -68,15 +81,15 @@ export function CreateContributionSection({ v, P }: ViewProps) {
               </svg>
             </span>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <button className="inline-flex items-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-essi-dark text-white border-0">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap gap-2.5 w-full sm:w-auto">
+            <button onClick={v.recreateCC} className="inline-flex items-center justify-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-essi-dark text-white border-0">
               <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} className="flex-none">
                 <path d={"M4 6h16v14H4zM4 11h16M8 3v4M16 3v4"}>
                 </path>
               </svg>
               {"Re-Create Contribution"}
             </button>
-            <button onClick={v.submitContribution} disabled={!v.canSubmitCC} className="inline-flex items-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-essi-dark text-white border-0">
+            <button onClick={v.submitContribution} disabled={!v.canSubmitCC} className="inline-flex items-center justify-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-essi-dark text-white border-0 disabled:opacity-50 disabled:cursor-not-allowed">
               <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} className="flex-none">
                 <path d={"M5 12l5 5 9-10"}>
                 </path>
@@ -94,103 +107,53 @@ export function CreateContributionSection({ v, P }: ViewProps) {
             </svg>
             {"Employee Contribution Details"}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] border-collapse"><tbody>
-              <tr>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Sr. No."}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Full Name"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"CNIC No."}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Mobile No."}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Employment Type"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Wage Rate Type"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Employee Wage"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Working Days"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Wage Pay to Employee"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Wage to pay Contribution"}
-                </th>
-                <th className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
-                  {"Amount"}
-                </th>
+          <div className="md:overflow-x-auto">
+            <table className="block md:table w-full md:min-w-[1000px] border-collapse"><tbody className="block md:table-row-group">
+              <tr className="hidden md:table-row">
+                {HEAD.map((h) => (
+                  <th key={h} className="p-2.5 border border-solid border-essi-line bg-essi-mint text-[13px] font-semibold text-center">
+                    {h}
+                  </th>
+                ))}
               </tr>
               {v.noCC ? (<>
-                <tr>
-                  <td colSpan={11} className="border border-solid border-essi-line text-[13px] text-left text-ink-muted p-4.5">
+                <tr className="block md:table-row">
+                  <td colSpan={11} className="block md:table-cell border border-solid border-essi-line text-[13px] text-left text-ink-muted p-4.5">
                     {"No employees to contribute for yet. Register employees first, then create the contribution."}
                   </td>
                 </tr>
               </>) : null}
               {(v.ccRows || []).map((r: Any, _i12: number) => (<React.Fragment key={_i12}>
-                <tr>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.n}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.name}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.cnic}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.mob}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.type}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {"MONTHLY"}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.wage}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    <span className="inline-block min-w-[34px] border border-solid border-[#bbb] rounded py-1.5 px-2.5">
-                      {r.days}
-                    </span>
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    <span className="inline-block min-w-[90px] rounded bg-[#ececec] py-1.5 px-2.5">
-                      {r.paid}
-                    </span>
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.cwage}
-                  </td>
-                  <td className="p-2.5 border border-solid border-essi-line text-[13px] text-center">
-                    {r.amt}
-                  </td>
+                <tr className="block md:table-row border-b-4 border-b-essi-mint md:border-b-0">
+                  <Cell label={HEAD[0]}>{r.n}</Cell>
+                  <Cell label={HEAD[1]}>{r.name}</Cell>
+                  <Cell label={HEAD[2]}>{r.cnic}</Cell>
+                  <Cell label={HEAD[3]}>{r.mob}</Cell>
+                  <Cell label={HEAD[4]}>{r.type}</Cell>
+                  <Cell label={HEAD[5]}>{"MONTHLY"}</Cell>
+                  <Cell label={HEAD[6]}>{r.wage}</Cell>
+                  <Cell label={HEAD[7]}>
+                    <input inputMode="numeric" aria-label={"Working days for " + r.name} value={r.daysVal} onChange={r.setDays} className={INPUT + " w-[64px]" + (r.bad ? " border-[#b00020]" : " border-[#bbb]")} />
+                  </Cell>
+                  <Cell label={HEAD[8]}>
+                    <input inputMode="numeric" aria-label={"Wage paid to " + r.name} value={r.paidVal} onChange={r.setPaid} className={INPUT + " w-[110px]" + (r.bad ? " border-[#b00020]" : " border-[#bbb]")} />
+                  </Cell>
+                  <Cell label={HEAD[9]}>{r.cwage}</Cell>
+                  <Cell label={HEAD[10]}>{r.amt}</Cell>
                 </tr>
               </React.Fragment>))}
             </tbody></table>
           </div>
         </div>
-        <div className="flex justify-between flex-wrap gap-2.5 mt-4.5">
-          <button onClick={v.goMC} className="inline-flex items-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-white text-essi-green border border-solid border-essi-green">
+        <div className="flex flex-col-reverse min-[420px]:flex-row justify-between gap-2.5 mt-4.5">
+          <button onClick={v.goMC} className="inline-flex items-center justify-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-white text-essi-green border border-solid border-essi-green">
             <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} className="flex-none">
               <path d={"M15 6l-6 6 6 6"}>
               </path>
             </svg>
             {"Back"}
           </button>
-          <button onClick={v.submitContribution} disabled={!v.canSubmitCC} className="inline-flex items-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-white text-essi-green border border-solid border-essi-green">
+          <button onClick={v.submitContribution} disabled={!v.canSubmitCC} className="inline-flex items-center justify-center gap-2 min-h-[44px] py-0 px-4.5 rounded-lg text-[14px] bg-white text-essi-green border border-solid border-essi-green disabled:opacity-50 disabled:cursor-not-allowed">
             <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} className="flex-none">
               <path d={"M5 12l5 5 9-10"}>
               </path>
