@@ -69,3 +69,20 @@ def test_admin_dashboard_workers_and_dependents(client, admin_headers):
     assert len(client.get(f'{API}/employer/employees/{emp["id"]}', headers=h).json()['dependents']) == 1
     # employers cannot use the admin endpoints
     assert client.get(f'{API}/admin/employees', headers=h).status_code in (401, 403)
+
+
+def test_worker_address_and_bank_details(client, admin_headers):
+    _, h = register_and_approve(client, admin_headers)
+    body = _employee(city=' Karachi ', current_address='House 5, Block 2', permanent_same_as_current=True, permanent_address='ignored',
+                     bank_name='Standard Chartered', bank_branch='Clifton', iban='pk36 scbl 0000 0011 2345 6702')
+    emp = client.post(f'{API}/employer/employees', json=body, headers=h)
+    assert emp.status_code == 201, emp.text
+    got = emp.json()
+    assert (got['city'], got['permanent_address'], got['iban']) == ('Karachi', 'House 5, Block 2', 'PK36SCBL0000001123456702')
+    assert got['bank_name'] == 'Standard Chartered' and got['bank_branch'] == 'Clifton'
+
+    other = client.put(f'{API}/employer/employees/{got["id"]}', json=body | {'permanent_same_as_current': False, 'permanent_address': 'Village Y'}, headers=h).json()
+    assert (other['current_address'], other['permanent_address']) == ('House 5, Block 2', 'Village Y')
+
+    bad = client.put(f'{API}/employer/employees/{got["id"]}', json=body | {'iban': 'PK00SCBL0000001123456702'}, headers=h)
+    assert bad.status_code == 400 and 'IBAN' in bad.json()['detail']

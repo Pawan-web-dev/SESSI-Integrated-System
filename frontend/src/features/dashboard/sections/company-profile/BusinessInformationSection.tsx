@@ -40,7 +40,7 @@ export function BusinessInformationSection({ v, P }: ViewProps) {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))]">
             <div className="py-3 px-4 border-b border-b-essi-mint">
               <div className="text-[12px] text-ink-muted">
-                {"Employer Name"}
+                {"Company Name"}
               </div>
               <div className="text-[15px] font-semibold mt-0.75 wrap-anywhere">
                 {v.co.employer}

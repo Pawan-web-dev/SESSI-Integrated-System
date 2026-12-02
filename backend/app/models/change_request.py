@@ -6,7 +6,7 @@ from app.db.base import Base, TimestampMixin
 
 # Fields an employer may ask to change: key -> (label, supporting document, document required)
 CHANGEABLE_FIELDS: dict[str, tuple[str, str, bool]] = {
-    'name': ('Employer Name', 'Amended SECP certificate or registration letter', True),
+    'name': ('Company Name', 'Amended SECP certificate or registration letter', True),
     'business_type': ('Business Type', 'SECP certificate showing the new business type', True),
     'industry_code': ('Industry Classification', 'Proof of the change in principal business activity (amended SECP / NTN record)', True),
     'secp_no': ('SECP Certificate No.', 'New SECP certificate', True),

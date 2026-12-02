@@ -30,7 +30,7 @@ def me(session: CurrentEmployer, db: DB):
     return {
         'id': e.id, 'ein': e.ein, 'ein_breakdown': describe_ein(db, e.ein), 'status': e.status, 'name': e.name, 'business_type': e.business_type,
         'industry_code': e.industry_code, 'industry': e.industry.name, 'directorate_code': e.directorate_code, 'directorate': e.directorate.name,
-        'secp_no': e.secp_no, 'ntn': e.ntn, 'srb_no': e.srb_no, 'address': e.address, 'district': e.district, 'province': e.province,
+        'secp_no': e.secp_no, 'ntn': e.ntn, 'srb_no': e.srb_no, 'address': e.address, 'division': e.division, 'district': e.district, 'province': e.province,
         'gps': e.gps, 'contact_person': e.contact_person, 'designation': e.designation, 'contact_mobile': e.contact_mobile,
         'contact_email': e.contact_email, 'office_phone': e.office_phone, 'approved_at': e.approved_at, 'user_name': session.user.full_name,
         'user_designation': e.designation,

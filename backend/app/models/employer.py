@@ -31,6 +31,7 @@ class Employer(TimestampMixin, Base):
     srb_no: Mapped[str] = mapped_column(String(40))
 
     address: Mapped[str] = mapped_column(String(300))
+    division: Mapped[str | None] = mapped_column(String(40))
     district: Mapped[str] = mapped_column(String(80))
     province: Mapped[str] = mapped_column(String(40), default='Sindh')
     gps: Mapped[str | None] = mapped_column(String(80))

@@ -86,7 +86,7 @@ def _counts(db: Session, employer_ids: list[int]) -> tuple[dict[int, int], dict[
 def _employer_row(e: Employer, total: dict[int, int], active: dict[int, int]) -> dict:
     return {
         'id': e.id, 'ein': e.ein, 'name': e.name, 'status': e.status, 'business_type': e.business_type, 'industry': e.industry.name if e.industry else '',
-        'district': e.district, 'contact_person': e.contact_person, 'contact_mobile': e.contact_mobile, 'contact_email': e.contact_email,
+        'division': e.division, 'district': e.district, 'contact_person': e.contact_person, 'contact_mobile': e.contact_mobile, 'contact_email': e.contact_email,
         'approved_at': e.approved_at, 'created_at': e.created_at, 'employees': total.get(e.id, 0), 'active_employees': active.get(e.id, 0),
     }
 
@@ -164,6 +164,8 @@ def worker_detail(db: Session, emp: Employee) -> dict:
     row.update({
         'date_of_birth': emp.date_of_birth, 'skill_level': emp.skill_level, 'wage_type': emp.wage_type, 'payment_frequency': emp.payment_frequency,
         'date_joined': emp.date_joined, 'monthly_wage': emp.monthly_wage, 'bank_account': emp.bank_account,
+        'city': emp.city, 'current_address': emp.current_address, 'permanent_address': emp.permanent_address,
+        'bank_name': emp.bank_name, 'bank_branch': emp.bank_branch, 'iban': emp.iban,
         'dependents_list': emp.dependents,
     })
     return row

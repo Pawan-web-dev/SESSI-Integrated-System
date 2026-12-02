@@ -76,8 +76,8 @@ export function validateStep(step: Step, f: Fields, docs: Record<string, Uploade
   }
   if (step === 1) {
     const labels: Record<string, string> = {
-      en: 'Employer Name', ba: 'Business Address', bt: 'Business Type', ind: 'Industry Classification', secp: 'SECP Certificate No.',
-      dist: 'District', ntn: 'NTN', gps: 'GPS Location', srb: 'SRB Registration No.',
+      en: 'Company Name', ba: 'Business Address', bt: 'Business Type', ind: 'Industry Classification', secp: 'SECP Certificate No.',
+      div: 'Division', dist: 'District', ntn: 'NTN', gps: 'GPS Location', srb: 'SRB Registration No.',
     };
     const miss = Object.keys(labels).filter((k) => bad(f, k)).map((k) => labels[k]);
     if (miss.length) return 'Please fill in: ' + miss.join(', ') + '.';
@@ -106,7 +106,7 @@ function requestBody(f: Fields, docs: Record<string, UploadedDoc>, contactToken:
   const t = (k: string) => str(f, k);
   return {
     contact_token: contactToken, applicant_name: t('an'), cnic: t('ac'), mobile: t('am'), email: t('ae'), password: String(f.ap ?? ''),
-    employer_name: t('en'), business_address: t('ba'), business_type: t('bt'), industry_code: t('ind'), district: t('dist'),
+    employer_name: t('en'), business_address: t('ba'), business_type: t('bt'), industry_code: t('ind'), division: t('div') || divisionOf(t('dist')), district: t('dist'),
     secp_no: t('secp'), ntn: t('ntn'), srb_no: t('srb'), gps: t('gps'),
     documents: Object.fromEntries(Object.entries(docs).map(([k, d]) => [k, d.fileId])),
     contact_person: t('pn'), designation: t('pd'), contact_mobile: t('pm'), contact_email: t('pe'), office_phone: t('ph') || null,
@@ -272,7 +272,7 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
     };
   });
   const rows = [
-    ['Applicant', f.an], ['CNIC', f.ac], ['Mobile (verified)', f.am], ['Email (verified)', f.ae], ['Employer name', f.en], ['Business type', f.bt],
+    ['Applicant', f.an], ['CNIC', f.ac], ['Mobile (verified)', f.am], ['Email (verified)', f.ae], ['Company name', f.en], ['Business type', f.bt],
     ['Industry classification', industry ? `${industry.name} (code ${industry.code})` : ''], ['Business address', f.ba], ['District / Province', (f.dist || '') + (division ? ', ' + division + ' Division' : '') + ', Sindh'],
     ['Directorate', dir ? `${dir.name} (code ${dir.code})` : ''], ['SECP certificate no.', f.secp], ['NTN', f.ntn], ['SRB registration no.', f.srb], ['GPS location', f.gps],
     ['Documents uploaded', DOCS.filter((d) => docs[d[0]]).map((d) => d[1]).join(', ') || 'None'],

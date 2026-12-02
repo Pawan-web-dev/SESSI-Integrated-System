@@ -1,7 +1,7 @@
 """Workers (one per person, with a permanent ESSI worker number) and their employments with employers."""
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -68,6 +68,13 @@ class Employee(TimestampMixin, Base):
     date_joined: Mapped[date | None] = mapped_column(Date)
     monthly_wage: Mapped[int | None] = mapped_column(Integer)  # PKR
     bank_account: Mapped[str | None] = mapped_column(String(40))
+    city: Mapped[str | None] = mapped_column(String(80))
+    current_address: Mapped[str | None] = mapped_column(String(300))
+    permanent_address: Mapped[str | None] = mapped_column(String(300))
+    permanent_same_as_current: Mapped[bool] = mapped_column(Boolean, default=False, server_default='0')
+    bank_name: Mapped[str | None] = mapped_column(String(80))
+    bank_branch: Mapped[str | None] = mapped_column(String(120))
+    iban: Mapped[str | None] = mapped_column(String(34))
     status: Mapped[str] = mapped_column(String(12), default='Active', index=True)
     # small JPEG as a data URL (resized to 200x200 in the browser)
     photo: Mapped[str | None] = mapped_column(Text)

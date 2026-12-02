@@ -397,3 +397,13 @@ UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num 
 
 COMMIT;
 
+
+-- 0010: company division; worker city, addresses and bank details
+ALTER TABLE employers ADD COLUMN division VARCHAR(40);
+ALTER TABLE employees ADD COLUMN city VARCHAR(80);
+ALTER TABLE employees ADD COLUMN current_address VARCHAR(300);
+ALTER TABLE employees ADD COLUMN permanent_address VARCHAR(300);
+ALTER TABLE employees ADD COLUMN permanent_same_as_current BOOLEAN NOT NULL DEFAULT 0;
+ALTER TABLE employees ADD COLUMN bank_name VARCHAR(80);
+ALTER TABLE employees ADD COLUMN bank_branch VARCHAR(120);
+ALTER TABLE employees ADD COLUMN iban VARCHAR(34);

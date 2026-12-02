@@ -22,12 +22,12 @@ export function BusinessInformationStep({ v }: ViewProps) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-y-4.5 gap-x-7">
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"en"} className="font-semibold text-ink">
-              {"Employer Name "}
+              {"Company Name "}
               <span className="text-[#d00]">
                 {"*"}
               </span>
             </label>
-            <input id={"en"} type={"text"} placeholder={"Enter Employer Name"} value={v.v_en} onChange={v.h_en} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"en"} type={"text"} placeholder={"Enter Company Name"} value={v.v_en} onChange={v.h_en} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"ba"} className="font-semibold text-ink">

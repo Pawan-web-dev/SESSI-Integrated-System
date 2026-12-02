@@ -12,7 +12,7 @@ from app.models import ChangeRequest, ChangeRequestEvent, Employer, IndustryClas
 from app.models.change_request import APPROVED, CHANGEABLE_FIELDS, PENDING_REVIEW, REJECTED, UNDER_REVIEW
 from app.schemas.employer import ChangeRequestIn
 from app.services.errors import NotFound, ServiceError
-from app.services.master_data import directorate_for_district
+from app.services.master_data import directorate_for_district, division_of_district
 from app.services.notify import audit, send_message
 
 
@@ -106,6 +106,7 @@ def decide(db: Session, r: ChangeRequest, status: str, remarks: str | None, admi
                      f' Employer No. {employer.ein} remains unchanged.')
             audit(db, admin, 'industry.changed', 'employer', employer.id, {'from': old, 'to': r.new_value, 'ein': employer.ein, 'request': r.ref, 'reason': r.reason})
         if r.field == 'district':
+            employer.division = division_of_district(r.new_value)
             new_dir = directorate_for_district(db, r.new_value)
             if new_dir and new_dir.code != employer.directorate_code:
                 audit(db, admin, 'directorate.changed', 'employer', employer.id, {'from': employer.directorate_code, 'to': new_dir.code, 'ein': employer.ein})

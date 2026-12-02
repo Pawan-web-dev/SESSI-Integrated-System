@@ -21,6 +21,21 @@ DIRECTORATES: list[tuple[str, str, list[str]]] = [
     ('205', 'Larkana Directorate', ['Larkana', 'Dadu', 'Kamber Shahdadkot', 'Jacobabad', 'Kashmore', 'Shikarpur']),
 ]
 
+# The six administrative divisions of Sindh and their districts (a company records both its division and its district).
+SINDH_DIVISIONS: dict[str, list[str]] = {
+    'Karachi': ['Karachi Central', 'Karachi East', 'Karachi South', 'Karachi West', 'Keamari', 'Korangi', 'Malir'],
+    'Hyderabad': ['Badin', 'Dadu', 'Hyderabad', 'Jamshoro', 'Matiari', 'Sujawal', 'Tando Allahyar', 'Tando Muhammad Khan', 'Thatta'],
+    'Mirpurkhas': ['Mirpurkhas', 'Tharparkar', 'Umerkot'],
+    'Shaheed Benazirabad': ['Naushahro Feroze', 'Sanghar', 'Shaheed Benazirabad'],
+    'Sukkur': ['Ghotki', 'Khairpur', 'Sukkur'],
+    'Larkana': ['Jacobabad', 'Kamber Shahdadkot', 'Kashmore', 'Larkana', 'Shikarpur'],
+}
+
+
+def division_of_district(district: str) -> str | None:
+    return next((name for name, districts in SINDH_DIVISIONS.items() if district in districts), None)
+
+
 INDUSTRIES: list[tuple[str, str]] = [
     ('92', 'Textile Industry'), ('93', 'Garments'), ('95', 'Hosiery'), ('91', 'Retail Shops'), ('96', 'Wholesale Trade'),
     ('94', 'Construction'), ('10', 'Engineering'), ('11', 'Pharmaceutical'), ('12', 'Hospitals'), ('13', 'Educational Institutions'),

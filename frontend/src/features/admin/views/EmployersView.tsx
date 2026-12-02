@@ -93,7 +93,7 @@ function EmployerDetail({ id }: { id: number }) {
     );
   if (isLoading || !e) return <p className="text-ink-muted">Loading…</p>;
   const facts: [string, string | null][] = [
-    ['EIN', e.ein], ['Business type', e.business_type], ['Industry', e.industry], ['Directorate', e.directorate], ['District', e.district], ['Address', e.address],
+    ['EIN', e.ein], ['Business type', e.business_type], ['Industry', e.industry], ['Directorate', e.directorate], ['Division', e.division ?? null], ['District', e.district], ['Address', e.address],
     ['SECP No.', e.secp_no], ['NTN', e.ntn], ['SRB No.', e.srb_no], ['Contact person', e.contact_person + (e.designation ? ` (${e.designation})` : '')],
     ['Mobile', e.contact_mobile], ['E-mail', e.contact_email], ['Office phone', e.office_phone], ['Registered on', e.approved_at ? formatDate(e.approved_at) : null],
   ];

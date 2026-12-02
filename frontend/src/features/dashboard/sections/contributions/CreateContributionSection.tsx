@@ -28,7 +28,7 @@ export function CreateContributionSection({ v, P }: ViewProps) {
             </path>
           </svg>
           <span>
-            {"Employer Name: "}
+            {"Company Name: "}
             <b>
               {P.coName}
             </b>
