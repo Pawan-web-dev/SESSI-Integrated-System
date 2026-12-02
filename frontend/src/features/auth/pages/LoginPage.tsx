@@ -110,7 +110,7 @@ export function LoginPage() {
           <div className="cols">
             <div className="l">
               <h1>Employer login</h1>
-              <p className="sub">Sign in with your Employer No., CNIC, email or mobile number.</p>
+              <p className="sub">Sign in with your Employer No.</p>
               <Alert kind="success" id="lg-ok" message={success} />
               <Alert kind="error" id="lg-err" message={error} />
               <form
@@ -125,7 +125,7 @@ export function LoginPage() {
               >
                 <div className="f">
                   <label htmlFor="lg-id">
-                    Employer No. / CNIC / Email / Mobile <i>*</i>
+                    Employer No. <i>*</i>
                   </label>
                   <input ref={loginIdRef} className="inp" id="lg-id" name="username" autoComplete="username" placeholder="e.g. 100-91-000001" value={loginId} onChange={(e) => setLoginId(e.target.value)} />
                 </div>
