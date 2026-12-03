@@ -96,3 +96,48 @@ class PartnerEmployeePage(BaseModel):
     limit: int
     offset: int
     items: list[PartnerEmployeeOut]
+
+
+class PartnerEmployment(BaseModel):
+    company_name: str
+    company_city: str
+    company_address: str
+    designation: str
+    employment_type: str
+    date_joined: date | None
+    status: str
+    status_reason: str | None
+
+
+class PartnerFamilyMember(BaseModel):
+    family_id: str | None = Field(examples=['26102004573601'])
+    name: str
+    relation: str
+    cnic: str | None
+    date_of_birth: date | None
+    gender: str | None
+    photo: str | None
+
+
+class PartnerWorkerOut(BaseModel):
+    """Complete record of one worker (Worker ID or CNIC)."""
+    worker_id: str = Field(examples=['261020045736'])
+    looked_up_id: str | None = Field(description='Set when a family member ID was typed', examples=['26102004573601'])
+    full_name: str
+    father_name: str
+    gender: str
+    cnic: str
+    date_of_birth: date | None
+    mobile: str
+    city: str | None
+    current_address: str | None
+    permanent_address: str | None
+    bank_name: str | None
+    bank_branch: str | None
+    iban: str | None
+    photo: str | None
+    eligible: bool
+    reason: str
+    last_paid_month: str | None
+    employments: list[PartnerEmployment]
+    family: list[PartnerFamilyMember]
