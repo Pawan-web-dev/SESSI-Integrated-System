@@ -636,7 +636,7 @@ export function useDashboardModel() {
       sepOk: () => { if (pr) void setPanel({ mode: 'status', id: pr.id }); },
       revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
       statusOpen: panel?.mode === 'status', statusSel, statusReason,
-      setStatusSel: (s: string) => setStatusSel(s as 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased'),
+      setStatusSel: (s: string) => setStatusSel(s as 'Active' | 'Inactive'),
       setStatusReason: (r: string) => setStatusReason(r),
       statusOk: () => { if (pr) void setStatus(pr, statusSel, statusReason || undefined); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
