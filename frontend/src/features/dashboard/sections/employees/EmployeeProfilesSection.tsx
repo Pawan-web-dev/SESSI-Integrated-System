@@ -196,9 +196,6 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                   {"Separation"}
                 </th>
                 <th className="p-2.5 border border-solid border-[#d9d4a8] text-left text-[13px] font-semibold">
-                  {"Status"}
-                </th>
-                <th className="p-2.5 border border-solid border-[#d9d4a8] text-left text-[13px] font-semibold">
                   {"Delete"}
                 </th>
               </tr>
@@ -228,9 +225,6 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                 <td className="p-2.5 border border-solid border-[#e6e2c4] text-[13px]">
                 </td>
                 <td className="p-2.5 border border-solid border-[#e6e2c4] text-[13px]">
-                </td>
-                <td className="p-2.5 border border-solid border-[#e6e2c4] text-[13px]">
-                  <input aria-label={"Filter Status"} className="w-full min-h-[32px] box-border border border-solid border-[#bbb] rounded" />
                 </td>
                 <td className="p-2.5 border border-solid border-[#e6e2c4]">
                 </td>
@@ -330,18 +324,6 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                           </path>
                         </svg>
                       </button>
-                    </>) : null}
-                  </td>
-                  <td className="p-2.5 border border-solid border-[#e6e2c4] text-center text-[20px]" style={{color: e.col}}>
-                    {e.canTg ? (<>
-                      <button onClick={e.tg} aria-label={"Change status"} className="min-w-[44px] min-h-[44px] border-0 bg-transparent text-[20px]" style={{color: e.col}}>
-                        {e.mark}
-                      </button>
-                    </>) : null}
-                    {e.noTg ? (<>
-                      <span>
-                        {"-"}
-                      </span>
                     </>) : null}
                   </td>
                   <td className="p-2.5 border border-solid border-[#e6e2c4] text-center">
