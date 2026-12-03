@@ -76,6 +76,11 @@ export const employerApi = baseApi.injectEndpoints({
       invalidatesTags: ['Audits'],
     }),
 
+    payAudit: build.mutation<Audit, number>({
+      query: (id) => ({ url: `/employer/audits/${id}/pay`, method: 'POST', body: { channel: '1Bill' } }),
+      invalidatesTags: ['Audits', 'Notifications'],
+    }),
+
     getChangeRequests: build.query<ChangeRequest[], void>({ query: () => '/employer/change-requests', providesTags: ['ChangeRequests'] }),
     createChangeRequest: build.mutation<ChangeRequest, { field: string; new_value: string; reason: string; document: string | null }>({
       query: (body) => ({ url: '/employer/change-requests', method: 'POST', body }),
@@ -88,5 +93,5 @@ export const {
   useGetProfileQuery, useGetDashboardQuery, useGetNotificationsQuery, useMarkNotificationReadMutation, useMarkAllNotificationsReadMutation, useGetDocumentsQuery, useChangePasswordMutation,
   useGetEmployeesQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useSetEmployeeStatusMutation, useDeleteEmployeeMutation,
   useGetContributionsQuery, usePreviewContributionQuery, useCreateContributionMutation, useGetF4Query,
-  useGetChallansQuery, usePayChallanMutation, useGetReceiptQuery, useGetAuditsQuery, useUploadAuditDocumentMutation, useSubmitAuditMutation, useGetChangeRequestsQuery, useCreateChangeRequestMutation,
+  useGetChallansQuery, usePayChallanMutation, useGetReceiptQuery, useGetAuditsQuery, useUploadAuditDocumentMutation, useSubmitAuditMutation, usePayAuditMutation, useGetChangeRequestsQuery, useCreateChangeRequestMutation,
 } = employerApi;

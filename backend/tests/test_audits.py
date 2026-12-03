@@ -91,3 +91,14 @@ def test_company_cannot_see_another_companys_audit(client, admin_headers):
     assert client.get(f'{API}/employer/audits', headers=h2).json() == []
     assert _upload(client, h2, a['id'], 'fbr').status_code == 404
     assert client.post(f'{API}/employer/audits/{a["id"]}/submit', headers=h2).status_code == 404
+
+
+def test_company_pays_audit_amount(client, admin_headers):
+    h, a = _setup(client, admin_headers)
+    assert client.post(f'{API}/employer/audits/{a["id"]}/pay', json={'channel': '1Bill'}, headers=h).status_code == 409  # nothing due yet
+    _submit_all(client, h, a['id'])
+    client.post(f'{API}/admin/audits/{a["id"]}/assess', json={'assessed_contribution': 10_000}, headers=admin_headers)
+    r = client.post(f'{API}/employer/audits/{a["id"]}/pay', json={'channel': '1Bill'}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()['status'] == 'Settled' and r.json()['settlement_ref'].startswith('1L-')
+    assert client.post(f'{API}/employer/audits/{a["id"]}/pay', json={'channel': '1Bill'}, headers=h).status_code == 409

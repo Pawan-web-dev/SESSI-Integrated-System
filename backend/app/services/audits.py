@@ -201,3 +201,19 @@ def settle(db: Session, a: Audit, reference: str, actor: str, when: datetime | N
     audit_log(db, actor, 'audit.settled', 'audit', a.ref, {'reference': a.settlement_ref, 'total_due': a.total_due})
     db.commit()
     return a
+
+
+def pay(db: Session, a: Audit, channel: str, actor: str) -> Audit:
+    """The company pays shortfall + penalty (in production the 1LINK / bank confirmation calls this, like a challan payment)."""
+    if a.status != PAYMENT_DUE:
+        raise ServiceError('There is no payment due for this audit.', 409)
+    now = utcnow()
+    a.status, a.settled_at = SETTLED, now
+    a.settlement_ref = f'1L-{now:%Y%m%d}-{secrets.randbelow(10 ** 7):07d}'
+    user = a.employer.users[0] if a.employer.users else None
+    if user:
+        send_message(db, f'Audit {a.ref}: payment received', f'ESSI Sindh: Payment of PKR {a.total_due:,} for annual audit {a.year} ({a.ref}) '
+                     f'received via {channel}. Reference {a.settlement_ref}. The audit is closed.', user.mobile, user.email, a.employer_id)
+    audit_log(db, actor, 'audit.paid', 'audit', a.ref, {'total': a.total_due, 'channel': channel, 'reference': a.settlement_ref})
+    db.commit()
+    return a

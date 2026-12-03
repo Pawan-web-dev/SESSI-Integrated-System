@@ -45,6 +45,7 @@ const MENU: [string, string[], string][] = [
   ['Monthly Contributions', ['Monthly Contribution', 'Create Contribution'], ''],
   ['Challans & Payments', ['Generate Challan', 'Payment History', 'F-4', 'F-5', 'Return History'], ''],
   ['Reports & Statements', ['Contribution Report', 'Employee Report', 'Statement of Account'], ''],
+  ['Annual Audit', ['Audit & Documents'], ''],
   ['Notifications', ['Inbox', 'Alerts'], 'ACCOUNT & SUPPORT'],
   ['Help & Support', ['FAQs', 'Raise a Ticket'], ''],
   ['Settings', ['Account Settings', 'Change Password', 'Notification Settings'], ''],
@@ -56,6 +57,7 @@ const ICONS: Record<string, string> = {
   'Monthly Contributions': 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4',
   'Challans & Payments': 'M3 6h18v12H3zM3 10h18M7 15h3',
   'Reports & Statements': 'M5 20V10M12 20V4M19 20v-7M3 20h18',
+  'Annual Audit': 'M9 3h6l5 5v13H4V3zM14 3v6h6M8 14l2 2 4-4',
   Notifications: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4',
   'Help & Support': 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5M12 17h.01',
   Settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6',
@@ -67,7 +69,7 @@ const BUILT = new Set([
   'Employee Management|Register Employee', 'Employee Management|Profile for Contribution', 'Monthly Contributions|Monthly Contribution',
   'Monthly Contributions|Create Contribution', 'Monthly Contributions|Submitted', 'Challans & Payments|Generate Challan', 'Challans & Payments|Payment History',
   'Challans & Payments|Receipt', 'Challans & Payments|F-4', 'Challans & Payments|F-5', 'Challans & Payments|F-5 Voucher', 'Challans & Payments|F-4 Form',
-  'Challans & Payments|F-4 Declaration', 'Challans & Payments|C-1 Schedule', 'Notifications|Inbox', 'Settings|Change Password',
+  'Challans & Payments|F-4 Declaration', 'Challans & Payments|C-1 Schedule', 'Notifications|Inbox', 'Settings|Change Password', 'Annual Audit|Audit & Documents',
 ]);
 
 /* ---------------------------------------------------------------- overview cards */
@@ -587,14 +589,14 @@ export function useDashboardModel() {
       goCC: () => go('Monthly Contributions|Create Contribution'), goDone: () => go('Monthly Contributions|Submitted'), goChallan: () => go('Challans & Payments|Generate Challan'),
       goHist: () => go('Challans & Payments|Payment History'), goF4: () => go('Challans & Payments|F-4'), goF5: () => go('Challans & Payments|F-5'),
       goCRF: () => { setCrForm({}); setCrErr(''); go('Company Profile|New Change Request'); }, goCRL: () => { setCrErr(''); go('Company Profile|Change Requests'); },
-      isDash: sel === 'Dashboard|Overview', isCS: sel === 'Dashboard|Contribution Summary', isBI: sel === 'Company Profile|Business Information',
+      sel, isDash: sel === 'Dashboard|Overview', isCS: sel === 'Dashboard|Contribution Summary', isBI: sel === 'Company Profile|Business Information',
       isMD: sel === 'Company Profile|Mandatory Documents', isCL: sel === 'Company Profile|Contact & Location', isCRL: sel === 'Company Profile|Change Requests',
       isCRF: sel === 'Company Profile|New Change Request', isCRD: sel === 'Company Profile|Request Details', isReg: sel === 'Employee Management|Register Employee',
       isProf: sel === 'Employee Management|Profile for Contribution', isMC: sel === 'Monthly Contributions|Monthly Contribution', isCC: sel === 'Monthly Contributions|Create Contribution',
       isDone: sel === 'Monthly Contributions|Submitted', isChallan: sel === 'Challans & Payments|Generate Challan', isHist: sel === 'Challans & Payments|Payment History',
       isRcpt: sel === 'Challans & Payments|Receipt', isF4: sel === 'Challans & Payments|F-4', isF5: sel === 'Challans & Payments|F-5', isF5V: sel === 'Challans & Payments|F-5 Voucher',
       isF4Form: sel === 'Challans & Payments|F-4 Form', isF4Decl: sel === 'Challans & Payments|F-4 Declaration', isC1: sel === 'Challans & Payments|C-1 Schedule',
-      isNotif: sel === 'Notifications|Inbox', isPW: sel === 'Settings|Change Password', notDash: !BUILT.has(sel),
+      isNotif: sel === 'Notifications|Inbox', isAudit: sel === 'Annual Audit|Audit & Documents', goAudit: () => go('Annual Audit|Audit & Documents'), isPW: sel === 'Settings|Change Password', notDash: !BUILT.has(sel),
 
       /* overview */
       cards, rows, noRows: rows.length === 0, tip, tipBtn, tipGo: () => go(tipTarget), currentMonthLabel: monthLabel(month), registeredOn: formatDate(p?.approved_at),

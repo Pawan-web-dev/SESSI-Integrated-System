@@ -237,6 +237,12 @@ def submit_audit(audit_id: int, session: CurrentEmployer, db: DB):
     return audits.audit_view(audits.submit(db, audits.get_audit(db, audit_id, session.employer), session.actor))
 
 
+@router.post('/audits/{audit_id}/pay', response_model=AuditOut, tags=['Audit'])
+def pay_audit(audit_id: int, body: PayIn, session: CurrentEmployer, db: DB):
+    """Pay the shortfall + penalty of an audit with 'Payment Due'. The audit becomes Settled."""
+    return audits.audit_view(audits.pay(db, audits.get_audit(db, audit_id, session.employer), body.channel, session.actor))
+
+
 @router.get('/audits/{audit_id}/documents/{document_id}/file', tags=['Audit'], response_class=FileResponse,
             responses={200: {'content': {'application/pdf': {}, 'image/png': {}, 'image/jpeg': {}}}})
 def audit_document_file(audit_id: int, document_id: int, session: CurrentEmployer, db: DB):
