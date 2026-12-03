@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     service_charges: int = 40  # added to every challan (PKR)
     late_increase_per_day: float = 0.005  # section 24(1): 0.5% per day late
     late_increase_cap: float = 0.5  # maximum 50% of the contribution
+    audit_penalty_rate: float = 0.10  # annual audit: penalty = 10% of the contribution found short (confirm with SESSI)
 
     # Demo helpers: exposes the outbox (SMS/e-mail that would be sent) through the API
     demo_mode: bool = True

@@ -1,7 +1,7 @@
 /** ESSI officer: sign-in, dashboard, establishments, workers and their dependents, registration and change-request review. */
 import { baseApi } from '@/services/api/baseApi';
 import type {
-  AdminDashboard, AdminEmployer, AdminEmployerDetail, AdminWorker, AdminWorkerDetail, ApplicationDetail, ApplicationList, ApplicationStatus,
+  AdminAudit, AdminAuditDetail, AdminDashboard, AdminEmployer, AdminEmployerDetail, AdminWorker, AdminWorkerDetail, ApplicationDetail, ApplicationList, ApplicationStatus,
   ChangeRequest, Dependent, DependentInput, Eligibility, Message, PartnerKey, PartnerKeyCreated, PartnerKind, TokenResponse,
 } from '@/services/api/types';
 
@@ -80,6 +80,30 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/change-requests/${id}/decision`, method: 'POST', body }),
       invalidatesTags: ['ChangeRequests', 'Profile', 'Notifications', 'Outbox'],
     }),
+    getAdminAudits: build.query<AdminAudit[], string | void>({
+      query: (status) => ({ url: '/admin/audits', params: status ? { status } : {} }),
+      providesTags: ['Audits'],
+    }),
+    getAdminAudit: build.query<AdminAuditDetail, number>({
+      query: (id) => `/admin/audits/${id}`,
+      providesTags: ['Audits'],
+    }),
+    openAudits: build.mutation<{ created: number; skipped: number }, { year: number; due_date: string; employer_id?: number }>({
+      query: (body) => ({ url: '/admin/audits', method: 'POST', body }),
+      invalidatesTags: ['Audits', 'Outbox'],
+    }),
+    assessAudit: build.mutation<AdminAuditDetail, { id: number; assessed_contribution: number; remarks: string }>({
+      query: ({ id, ...body }) => ({ url: `/admin/audits/${id}/assess`, method: 'POST', body }),
+      invalidatesTags: ['Audits', 'Outbox'],
+    }),
+    returnAudit: build.mutation<AdminAuditDetail, { id: number; remarks: string }>({
+      query: ({ id, ...body }) => ({ url: `/admin/audits/${id}/return`, method: 'POST', body }),
+      invalidatesTags: ['Audits', 'Outbox'],
+    }),
+    settleAudit: build.mutation<AdminAuditDetail, { id: number; reference: string }>({
+      query: ({ id, ...body }) => ({ url: `/admin/audits/${id}/settle`, method: 'POST', body }),
+      invalidatesTags: ['Audits'],
+    }),
     getPartnerKeys: build.query<PartnerKey[], void>({
       query: () => '/admin/partner-keys',
       providesTags: ['PartnerKeys'],
@@ -108,5 +132,6 @@ export const {
   useAddDependentMutation, useUpdateDependentMutation, useDeleteDependentMutation,
   useAdminLoginMutation, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation,
   useRejectApplicationMutation, useGetChangeRequestsForReviewQuery, useDecideChangeRequestMutation,
+  useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation,
   useGetPartnerKeysQuery, useCreatePartnerKeyMutation, useRevokePartnerKeyMutation, useDeletePartnerKeyMutation, useCheckEligibilityMutation,
 } = adminApi;

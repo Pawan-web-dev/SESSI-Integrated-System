@@ -82,6 +82,11 @@ const BADGE: Record<string, string> = {
   separated: 'bg-[#fdecea] text-[#9b1c1c]',
   closed: 'bg-[#f1f1f1] text-[#555]',
   revoked: 'bg-[#fdecea] text-[#9b1c1c]',
+  'documents pending': 'bg-[#fff3e0] text-[#8a5300]',
+  'under review': 'bg-[#e8eefc] text-[#2b4c9a]',
+  compliant: 'bg-[#e6f4ea] text-[#1d6b3a]',
+  'payment due': 'bg-[#fdecea] text-[#9b1c1c]',
+  settled: 'bg-[#e0f5f2] text-[#1d8a7d]',
 };
 
 export function Badge({ status }: { status: string }) {

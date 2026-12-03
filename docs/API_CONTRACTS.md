@@ -48,6 +48,10 @@ Signed-in calls send `Authorization: Bearer <access_token>`.
 | GET | `/employer/challans/{no}/receipt` | Payment receipt |
 | GET, POST | `/employer/change-requests` | List / submit change requests |
 | GET | `/employer/change-requests/{id}` | One request with history |
+| GET | `/employer/audits` | Annual audits ESSI opened for this company |
+| POST | `/employer/audits/{id}/documents` | Upload / replace one audit document (multipart: `doc_type` = fbr, bank, attendance, secp; `file`) |
+| POST | `/employer/audits/{id}/submit` | Send the four documents for review |
+| GET | `/employer/audits/{id}/documents/{doc}/file` | Open an uploaded audit document |
 
 ## Admin (ESSI officers)
 
@@ -62,4 +66,10 @@ Signed-in calls send `Authorization: Bearer <access_token>`.
 | POST | `/admin/applications/{id}/reject` | Reject with a reason |
 | GET | `/admin/change-requests?status=` | Change requests to review |
 | POST | `/admin/change-requests/{id}/decision` | Under Review / Approved / Rejected |
+| GET, POST | `/admin/audits` | List audits (`?status=`) / open the audit of a year for one or all establishments |
+| GET | `/admin/audits/{id}` | Audit with documents and the year's contributions |
+| GET | `/admin/audits/{id}/documents/{doc}` | Open an audit document |
+| POST | `/admin/audits/{id}/assess` | Enter the contribution that should have been paid: compliant, or shortfall + penalty (`AUDIT_PENALTY_RATE`, default 10%) |
+| POST | `/admin/audits/{id}/return` | Send back to the company (document missing / unreadable) |
+| POST | `/admin/audits/{id}/settle` | Mark shortfall + penalty as received |
 | GET | `/admin/audit?ein=` | Audit trail (all, or for one employer) |

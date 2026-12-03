@@ -1,18 +1,20 @@
 """Signed-in employer: profile, employees, contributions (F-4 / C-1), challans, receipts, change requests."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, File, Form, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import select, update
 
 from app.api.deps import DB, CurrentEmployer
+from app.core.config import get_settings
+from app.schemas.audit import AuditOut
 from app.schemas.common import Message
 from app.schemas.employer import (
     ChallanOut, ChangePasswordIn, ChangeRequestIn, ChangeRequestOut, ContributionDetailOut, ContributionIn, ContributionOut,
     ContributionPreviewOut, DashboardOut, EmployeeIn, EmployeeOut, EmployeeStatusIn, EmployerProfileOut, F4Out,
     NotificationOut, PayIn, ReceiptOut,
 )
-from app.services import auth, change_requests, contributions, employees
+from app.services import audits, auth, change_requests, contributions, employees
 from app.models import OutboxMessage, RegistrationApplication
 from app.schemas.registration import ApplicationDocumentOut
 from app.services import registration
@@ -210,3 +212,39 @@ def create_change_request(body: ChangeRequestIn, session: CurrentEmployer, db: D
 @router.get('/change-requests/{request_id}', response_model=ChangeRequestOut, tags=['Change requests'])
 def get_change_request(request_id: int, session: CurrentEmployer, db: DB):
     return change_requests.request_view(db, change_requests.get_request(db, request_id, session.employer))
+
+
+# ---------------------------------------------------------------- annual audit
+@router.get('/audits', response_model=list[AuditOut], tags=['Audit'])
+def list_audits(session: CurrentEmployer, db: DB):
+    """Audits ESSI opened for this establishment (newest first). One that is 'Documents Pending' needs the four documents."""
+    return [audits.audit_view(a) for a in audits.list_audits(db, session.employer)]
+
+
+@router.post('/audits/{audit_id}/documents', response_model=AuditOut, tags=['Audit'])
+async def upload_audit_document(audit_id: int, session: CurrentEmployer, db: DB,
+                                doc_type: str = Form(examples=['fbr'], description='fbr | bank | attendance | secp'),
+                                file: UploadFile = File(description='PDF, JPG or PNG, up to MAX_UPLOAD_MB')):
+    """Upload (or replace) one audit document. Allowed only while the audit is 'Documents Pending'."""
+    a = audits.get_audit(db, audit_id, session.employer)
+    data = await file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)
+    return audits.audit_view(audits.upload_document(db, a, doc_type, data, file.filename, session.actor))
+
+
+@router.post('/audits/{audit_id}/submit', response_model=AuditOut, tags=['Audit'])
+def submit_audit(audit_id: int, session: CurrentEmployer, db: DB):
+    """Send the four documents to ESSI for review. All four must be uploaded."""
+    return audits.audit_view(audits.submit(db, audits.get_audit(db, audit_id, session.employer), session.actor))
+
+
+@router.post('/audits/{audit_id}/pay', response_model=AuditOut, tags=['Audit'])
+def pay_audit(audit_id: int, body: PayIn, session: CurrentEmployer, db: DB):
+    """Pay the shortfall + penalty of an audit with 'Payment Due'. The audit becomes Settled."""
+    return audits.audit_view(audits.pay(db, audits.get_audit(db, audit_id, session.employer), body.channel, session.actor))
+
+
+@router.get('/audits/{audit_id}/documents/{document_id}/file', tags=['Audit'], response_class=FileResponse,
+            responses={200: {'content': {'application/pdf': {}, 'image/png': {}, 'image/jpeg': {}}}})
+def audit_document_file(audit_id: int, document_id: int, session: CurrentEmployer, db: DB):
+    doc = audits.get_document(audits.get_audit(db, audit_id, session.employer), document_id)
+    return file_response(db, doc.file, doc.file_name)
