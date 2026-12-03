@@ -1,4 +1,5 @@
 """All database models (imported here so Alembic and create_all see every table)."""
+from app.models.audit import Audit, AuditDocument
 from app.models.change_request import ChangeRequest, ChangeRequestEvent
 from app.models.contribution import Challan, Contribution, ContributionLine
 from app.models.files import StoredFile, StoredFileBlob
@@ -12,6 +13,8 @@ __all__ = [
     'AdminUser',
     'ApplicationDocument',
     'ApplicationEvent',
+    'Audit',
+    'AuditDocument',
     'AuditLog',
     'Challan',
     'ChangeRequest',

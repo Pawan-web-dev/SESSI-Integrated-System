@@ -486,3 +486,43 @@ export interface Eligibility {
   last_paid_month: string | null;
   family: { id: string | null; id_digits: string | null; name: string; relation: string; date_of_birth: string | null }[];
 }
+
+/* ---- annual audit ---- */
+export type AuditStatus = 'Documents Pending' | 'Under Review' | 'Compliant' | 'Payment Due' | 'Settled';
+export type AuditDocType = 'fbr' | 'bank' | 'attendance' | 'secp';
+export interface AuditDocument {
+  id: number;
+  doc_type: AuditDocType;
+  label: string;
+  file_name: string;
+  uploaded_at: string;
+}
+export interface Audit {
+  id: number;
+  ref: string;
+  year: number;
+  due_date: string;
+  status: AuditStatus;
+  submitted_at: string | null;
+  documents: AuditDocument[];
+  missing: string[];
+  assessed_contribution: number | null;
+  paid_contribution: number | null;
+  shortfall: number | null;
+  penalty: number | null;
+  total_due: number | null;
+  remarks: string | null;
+  settled_at: string | null;
+  settlement_ref: string | null;
+}
+export interface AdminAudit extends Audit {
+  employer_id: number;
+  employer_no: string;
+  employer_name: string;
+}
+export interface AdminAuditDetail extends AdminAudit {
+  declared_contribution: number;
+  paid_contribution_now: number;
+  months: { month: string; amount: number; paid: boolean }[];
+  penalty_rate: number;
+}

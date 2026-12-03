@@ -2,7 +2,7 @@
 import { baseApi } from '@/services/api/baseApi';
 import type {
   Challan, ChangeRequest, Contribution, ContributionDetail, ContributionPreview, DashboardSummary, Employee, EmployeeInput,
-  EmployerDocument, EmployerProfile, F4Return, Message, Notification, Receipt,
+  Audit, AuditDocType, EmployerDocument, EmployerProfile, F4Return, Message, Notification, Receipt,
 } from '@/services/api/types';
 
 const PAYMENT_TAGS = ['Contributions', 'Challans', 'Dashboard', 'Notifications'] as const;
@@ -61,6 +61,21 @@ export const employerApi = baseApi.injectEndpoints({
     }),
     getReceipt: build.query<Receipt, string>({ query: (challanNo) => `/employer/challans/${challanNo}/receipt`, providesTags: ['Challans'] }),
 
+    getAudits: build.query<Audit[], void>({ query: () => '/employer/audits', providesTags: ['Audits'] }),
+    uploadAuditDocument: build.mutation<Audit, { id: number; doc_type: AuditDocType; file: File }>({
+      query: ({ id, doc_type, file }) => {
+        const body = new FormData();
+        body.append('doc_type', doc_type);
+        body.append('file', file);
+        return { url: `/employer/audits/${id}/documents`, method: 'POST', body };
+      },
+      invalidatesTags: ['Audits'],
+    }),
+    submitAudit: build.mutation<Audit, number>({
+      query: (id) => ({ url: `/employer/audits/${id}/submit`, method: 'POST' }),
+      invalidatesTags: ['Audits'],
+    }),
+
     getChangeRequests: build.query<ChangeRequest[], void>({ query: () => '/employer/change-requests', providesTags: ['ChangeRequests'] }),
     createChangeRequest: build.mutation<ChangeRequest, { field: string; new_value: string; reason: string; document: string | null }>({
       query: (body) => ({ url: '/employer/change-requests', method: 'POST', body }),
@@ -73,5 +88,5 @@ export const {
   useGetProfileQuery, useGetDashboardQuery, useGetNotificationsQuery, useMarkNotificationReadMutation, useMarkAllNotificationsReadMutation, useGetDocumentsQuery, useChangePasswordMutation,
   useGetEmployeesQuery, useCreateEmployeeMutation, useUpdateEmployeeMutation, useSetEmployeeStatusMutation, useDeleteEmployeeMutation,
   useGetContributionsQuery, usePreviewContributionQuery, useCreateContributionMutation, useGetF4Query,
-  useGetChallansQuery, usePayChallanMutation, useGetReceiptQuery, useGetChangeRequestsQuery, useCreateChangeRequestMutation,
+  useGetChallansQuery, usePayChallanMutation, useGetReceiptQuery, useGetAuditsQuery, useUploadAuditDocumentMutation, useSubmitAuditMutation, useGetChangeRequestsQuery, useCreateChangeRequestMutation,
 } = employerApi;

@@ -19,6 +19,7 @@ import { RegistrationsTable } from '../components/RegistrationsTable';
 import { ReviewApplicationModal } from '../components/ReviewApplicationModal';
 import { Icon, ICON, Panel } from '../components/ui';
 import { DashboardView } from '../views/DashboardView';
+import { AuditsView } from '../views/AuditsView';
 import { EmployersView } from '../views/EmployersView';
 import { PartnersView } from '../views/PartnersView';
 import { WorkersView } from '../views/WorkersView';
@@ -31,6 +32,7 @@ const NAV: { key: AdminSection; label: string; icon: string; group: string; subt
   { key: 'workers', label: 'Employees & Dependents', icon: ICON.family, group: 'Records', subtitle: 'Find any worker and manage their family members' },
   { key: 'registrations', label: 'Registrations', icon: ICON.file, group: 'Review', subtitle: 'Approve new establishments and issue the EIN' },
   { key: 'changes', label: 'Change Requests', icon: ICON.swap, group: 'Review', subtitle: 'Requests to change registered details' },
+  { key: 'audits', label: 'Annual Audits', icon: ICON.file, group: 'Review', subtitle: 'Audit documents, contribution check, shortfall and penalty' },
   { key: 'partners', label: 'Partner Access', icon: ICON.key, group: 'Hospitals & Pharmacies', subtitle: 'Eligibility check and API keys for pharmacy and hospital (HMIS) systems' },
 ];
 
@@ -162,6 +164,7 @@ function AdminWorkspace({ name }: { name: string }) {
           {section === 'workers' ? <WorkersView /> : null}
           {section === 'registrations' ? <RegistrationsSection /> : null}
           {section === 'changes' ? <ChangesSection /> : null}
+          {section === 'audits' ? <AuditsView /> : null}
           {section === 'partners' ? <PartnersView /> : null}
         </main>
       </div>

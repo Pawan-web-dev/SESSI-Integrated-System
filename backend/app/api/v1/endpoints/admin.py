@@ -7,11 +7,12 @@ from app.api.deps import DB, CurrentAdmin, admin_actor
 from app.models import AuditLog, Employer
 from app.models.change_request import PENDING_REVIEW
 from app.schemas.admin import AdminDashboardOut, AdminEmployerDetailOut, AdminEmployerOut, AdminWorkerDetailOut, AdminWorkerListOut
+from app.schemas.audit import AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditReturnIn, AuditSettleIn
 from app.schemas.common import AdminLoginIn, AuditOut, Message, TokenOut
 from app.schemas.employer import ChangeRequestDecisionIn, ChangeRequestOut, DependentIn, DependentOut
 from app.schemas.partner import EligibilityOut, PartnerKeyCreatedOut, PartnerKeyIn, PartnerKeyOut
 from app.schemas.registration import ApplicationDetailOut, ApplicationListOut, ProgressIn, RejectIn
-from app.services import admin_overview, auth, change_requests, eligibility, employees, partner_keys, registration
+from app.services import admin_overview, audits, auth, change_requests, eligibility, employees, partner_keys, registration
 from app.services.files import file_response
 from app.services.notify import audit
 
@@ -170,6 +171,59 @@ def decide_change_request(request_id: int, body: ChangeRequestDecisionIn, admin:
     r = change_requests.get_request(db, request_id)
     change_requests.decide(db, r, body.status, body.remarks, admin_actor(admin))
     return change_requests.request_view(db, r)
+
+
+# ---------------------------------------------------------------- annual audits
+@router.get('/audits', response_model=list[AdminAuditOut], tags=['Admin – annual audits'])
+def list_audits(admin: CurrentAdmin, db: DB, status: str | None = Query(None, pattern='^(Documents Pending|Under Review|Compliant|Payment Due|Settled)$')):
+    return [audits.admin_view(a) for a in audits.list_audits(db, status=status)]
+
+
+@router.post('/audits', response_model=AuditCreatedOut, status_code=http_status.HTTP_201_CREATED, tags=['Admin – annual audits'])
+def open_audits(body: AuditCreateIn, admin: CurrentAdmin, db: DB):
+    """Open the annual audit of a year for one establishment, or (no employer_id) for every approved one."""
+    created, skipped = audits.open_audits(db, body.year, body.due_date, body.employer_id, admin_actor(admin))
+    return AuditCreatedOut(created=created, skipped=skipped)
+
+
+@router.get('/audits/{audit_id}', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def get_audit(audit_id: int, admin: CurrentAdmin, db: DB):
+    """The audit with the contributions the company submitted and paid that year."""
+    return audits.admin_detail(db, audits.get_audit(db, audit_id))
+
+
+@router.get('/audits/{audit_id}/documents/{document_id}', tags=['Admin – annual audits'], response_class=FileResponse,
+            responses={200: {'content': {'application/pdf': {}, 'image/png': {}, 'image/jpeg': {}}}})
+def view_audit_document(audit_id: int, document_id: int, admin: CurrentAdmin, db: DB):
+    doc = audits.get_document(audits.get_audit(db, audit_id), document_id)
+    response = file_response(db, doc.file, doc.file_name)
+    audit(db, admin_actor(admin), 'document.viewed', 'audit_document', doc.id, {'doc_type': doc.doc_type})
+    db.commit()
+    return response
+
+
+@router.post('/audits/{audit_id}/assess', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def assess_audit(audit_id: int, body: AuditAssessIn, admin: CurrentAdmin, db: DB):
+    """Enter the contribution that should have been paid. Short payment becomes shortfall + penalty."""
+    a = audits.get_audit(db, audit_id)
+    audits.assess(db, a, body.assessed_contribution, body.remarks, admin_actor(admin))
+    return audits.admin_detail(db, a)
+
+
+@router.post('/audits/{audit_id}/return', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def return_audit(audit_id: int, body: AuditReturnIn, admin: CurrentAdmin, db: DB):
+    """Send the file back to the company because a document is missing or unreadable."""
+    a = audits.get_audit(db, audit_id)
+    audits.return_to_company(db, a, body.remarks, admin_actor(admin))
+    return audits.admin_detail(db, a)
+
+
+@router.post('/audits/{audit_id}/settle', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def settle_audit(audit_id: int, body: AuditSettleIn, admin: CurrentAdmin, db: DB):
+    """Mark the shortfall + penalty as received."""
+    a = audits.get_audit(db, audit_id)
+    audits.settle(db, a, body.reference, admin_actor(admin))
+    return audits.admin_detail(db, a)
 
 
 # ---------------------------------------------------------------- audit trail

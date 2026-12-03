@@ -4,6 +4,7 @@ import { AppFooter } from '@/components/layout/AppFooter';
 import { DashboardHeader } from './layout/DashboardHeader';
 import { DashboardSidebar } from './layout/DashboardSidebar';
 import { MobileMenuButton } from './layout/MobileMenuButton';
+import { AuditModal } from './sections/audit/AuditModal';
 import { ComingSoonSection } from './sections/common/ComingSoonSection';
 import { BusinessInformationSection } from './sections/company-profile/BusinessInformationSection';
 import { ChangeRequestDetailsSection } from './sections/company-profile/ChangeRequestDetailsSection';
@@ -69,6 +70,7 @@ export function DashboardView({ v, P }: ViewProps) {
         </main>
       </div>
       <AppFooter />
+      <AuditModal />
     </div>
   );
 }
