@@ -117,7 +117,7 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
               {"Change status of "}{v.pName}
             </div>
             <p className="mt-1.5 mx-0 mb-3 text-[14px] text-ink-muted">
-              {"Set a new status and the reason for the change."}
+              {"Set a new status and select a reason for the change."}
             </p>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-y-3 gap-x-4 mb-3">
               <div className="flex flex-col gap-1.5 text-[14px]">
@@ -125,15 +125,22 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                 <select className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white" value={v.statusSel || 'Active'} onChange={(e) => void v.setStatusSel(e.target.value)}>
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
-                  <option value="Separated">Separated</option>
-                  <option value="Retired">Retired</option>
-                  <option value="Deceased">Deceased</option>
                 </select>
                 <span id="statusSelHelp" className="text-[12px] text-ink-muted">{"Employee details are kept; only the status changes."}</span>
               </div>
               <div className="flex flex-col gap-1.5 text-[14px]">
                 <label className="font-semibold text-ink">{"Reason"}</label>
-                <input className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white" aria-describedby="statusSelHelp" value={v.statusReason || ''} onChange={(e) => void v.setStatusReason(e.target.value)} />
+                <select className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white" aria-describedby="statusSelHelp" value={v.statusReason || ''} onChange={(e) => void v.setStatusReason(e.target.value)}>
+                  <option value="">-- Select Reason --</option>
+                  <option value="Resigned">Resigned</option>
+                  <option value="Terminated">Terminated</option>
+                  <option value="Retired">Retired</option>
+                  <option value="Deceased">Deceased</option>
+                  <option value="End of Contract">End of Contract</option>
+                  <option value="Absconded">Absconded</option>
+                  <option value="Medical Unfitness">Medical Unfitness</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
             </div>
             <div className="flex flex-wrap gap-2.5">

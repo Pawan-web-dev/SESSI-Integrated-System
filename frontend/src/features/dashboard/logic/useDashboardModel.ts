@@ -432,7 +432,7 @@ export function useDashboardModel() {
       vw: () => setPanel({ mode: 'view', id: e.id }),
       ed: () => editEmp(e),
       dl: () => setPanel({ mode: 'del', id: e.id }),
-      sp: () => setPanel({ mode: 'sep', id: e.id }),
+      sp: () => setPanel({ mode: 'status', id: e.id }),
       canSp: e.status === 'Active' || e.status === 'Inactive', canRev: e.status === 'Separated',
       rv: () => setPanel({ mode: 'rev', id: e.id }),
       tg: () => setPanel({ mode: 'status', id: e.id }),
