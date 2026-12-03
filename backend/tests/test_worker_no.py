@@ -13,7 +13,7 @@ SON = {'name': 'Ali Raza', 'relation': 'Son', 'source': 'Manual'}
 def test_check_digit_and_format():
     assert luhn_digit('26102004573') == 6  # the worked example: total 34 -> 40 - 34
     assert luhn_digit('26102004537') == 1  # 7 and 3 swapped give a different digit
-    assert format_worker_no(WorkerNoParts(26, '102', 4573)) == 'W-26-102-004573-6'
+    assert format_worker_no(WorkerNoParts(26, '102', 4573)) == '261020045736'
     assert is_valid_worker_no('W-26-102-004573-6') and is_valid_worker_no('w-26-102-004573-6/01')
     assert not is_valid_worker_no('W-26-102-004537-6')  # typo caught by the check digit
     assert not is_valid_worker_no('102-93-000001') and not is_valid_worker_no('')
@@ -25,7 +25,7 @@ def test_numbers_issued_in_order_and_kept(client, admin_headers):
     first = client.post(f'{API}/employer/employees', json=WORKER | {'dependents': [WIFE, SON]}, headers=h).json()
     second = client.post(f'{API}/employer/employees', json=WORKER | {'cnic': '42101-5550002-2', 'mobile': '0300-5550002'}, headers=h).json()
     assert first['worker_no'] == format_worker_no(WorkerNoParts(int(yy), directorate, 1))
-    assert first['worker_no'].startswith(f'W-{yy}-{directorate}-000001-')
+    assert first['worker_no'].startswith(f'{yy}{directorate}000001')
     assert second['worker_no'] == format_worker_no(WorkerNoParts(int(yy), directorate, 2))
     assert [d['worker_no'] for d in first['dependents']] == [first['worker_no'] + '/01', first['worker_no'] + '/02']
 

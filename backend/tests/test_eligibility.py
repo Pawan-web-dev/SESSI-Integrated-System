@@ -21,7 +21,7 @@ def test_both_forms_and_cnic_give_the_same_person(client, admin_headers):
     _, h = register_and_approve(client, admin_headers)
     emp = client.post(f'{API}/employer/employees', json=WORKER | {'dependents': FAMILY}, headers=h).json()
     no, digits = emp['worker_no'], emp['worker_no_digits']
-    assert digits == to_digits(no) and len(digits) == 12 and digits == no[2:].replace('-', '')
+    assert digits == to_digits(no) and len(digits) == 12 and digits == no
     son = emp['dependents'][1]
     assert son['worker_no'] == no + '/02' and son['worker_no_digits'] == digits + '02'
 

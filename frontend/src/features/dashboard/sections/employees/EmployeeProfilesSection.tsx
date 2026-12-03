@@ -29,7 +29,7 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                 </span>
                 {v.pWno ? (<>
                   <div className="font-mono font-semibold text-[14px] text-essi-green mt-0.5">
-                    <span title={v.pWno}>{"Worker No. "}{workerNoDigits(v.pWno)}</span>
+                    <span title={v.pWno}>{"Worker ID "}{workerNoDigits(v.pWno)}</span>
                   </div>
                 </>) : null}
               </div>
@@ -162,7 +162,7 @@ export function EmployeeProfilesSection({ v }: ViewProps) {
                   {"Name of Employee"}
                 </th>
                 <th className="p-2.5 border border-solid border-[#d9d4a8] text-left text-[13px] font-semibold">
-                  {"Worker No."}
+                  {"Worker ID"}
                 </th>
                 <th className="p-2.5 border border-solid border-[#d9d4a8] text-left text-[13px] font-semibold">
                   {"CNIC No."}

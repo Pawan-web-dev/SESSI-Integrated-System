@@ -15,7 +15,7 @@ def list_employees(db: Session, actor: str, limit: int, offset: int, status: str
     total = db.scalar(select(func.count()).select_from(q.subquery()))
     rows = db.execute(q.order_by(Employee.id.desc()).limit(limit).offset(offset)).all()
     items = [{
-        'id': e.id, 'worker_no': e.worker_no, 'worker_no_digits': e.worker_no_digits, 'full_name': e.full_name,
+        'id': e.id, 'worker_id': e.worker_no_digits, 'full_name': e.full_name,
         'father_name': e.father_name, 'gender': e.gender, 'cnic': e.cnic, 'date_of_birth': e.date_of_birth,
         'mobile': e.mobile, 'designation': e.designation, 'employment_type': e.employment_type, 'date_joined': e.date_joined,
         'status': e.status, 'company_name': emp.name, 'company_city': emp.district, 'company_address': emp.address, 'city': e.city, 'current_address': e.current_address,

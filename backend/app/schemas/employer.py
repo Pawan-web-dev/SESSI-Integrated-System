@@ -66,7 +66,7 @@ class DependentOut(DependentIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    worker_no: str | None = Field(default=None, description="The worker's number plus /01, /02 …", examples=['W-26-102-004573-6/01'])
+    worker_no: str | None = Field(default=None, description="The worker's number plus /01, /02 …", examples=['261020045736/01'])
     worker_no_digits: str | None = Field(default=None, description='The same number as digits only', examples=['26102004573601'])
 
 
@@ -101,7 +101,7 @@ class EmployeeOut(EmployeeIn):
 
     id: int
     status: str
-    worker_no: str | None = Field(default=None, description='Permanent ESSI worker number W-YY-DDD-NNNNNN-C', examples=['W-26-102-004573-6'])
+    worker_no: str | None = Field(default=None, description='Permanent ESSI Worker ID (12 digits: YYDDDNNNNNNC)', examples=['261020045736'])
     worker_no_digits: str | None = Field(default=None, description='The same number as digits only', examples=['261020045736'])
     dependents: list[DependentOut] = []
 

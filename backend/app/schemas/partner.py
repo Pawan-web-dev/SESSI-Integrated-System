@@ -34,7 +34,7 @@ class EligibleEmployer(BaseModel):
 
 
 class FamilyMember(BaseModel):
-    id: str | None = Field(examples=['W-26-102-004573-6/01'])
+    id: str | None = Field(examples=['261020045736/01'])
     id_digits: str | None = Field(examples=['26102004573601'])
     name: str
     relation: str
@@ -42,7 +42,7 @@ class FamilyMember(BaseModel):
 
 
 class EligibilityOut(BaseModel):
-    id: str = Field(description='Number of the person looked up', examples=['W-26-102-004573-6/02'])
+    id: str = Field(description='Number of the person looked up', examples=['261020045736/02'])
     id_digits: str = Field(description='The same number as digits only', examples=['26102004573602'])
     person: str = Field(description='worker | family member')
     name: str
@@ -52,7 +52,7 @@ class EligibilityOut(BaseModel):
     date_of_birth: date | None
     cnic_masked: str | None = Field(examples=['*****-***0001-1'])
     photo: str | None = Field(description='Small JPEG as a data URL')
-    worker_no: str = Field(examples=['W-26-102-004573-6'])
+    worker_no: str = Field(examples=['261020045736'])
     worker_no_digits: str = Field(examples=['261020045736'])
     worker_name: str
     eligible: bool
@@ -67,8 +67,7 @@ class PartnerEmployeeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    worker_no: str | None
-    worker_no_digits: str | None
+    worker_id: str | None = Field(description='12-digit ESSI Worker ID', examples=['261020045736'])
     full_name: str
     father_name: str
     gender: str
