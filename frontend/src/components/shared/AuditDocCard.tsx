@@ -4,6 +4,8 @@
  * Without a file it is a dashed "not uploaded yet" card.
  */
 import type { ReactNode } from 'react';
+import fbrLogo from '@/assets/images/fbr-logo.png';
+import secpLogo from '@/assets/images/secp-logo.png';
 import type { AuditDocType } from '@/services/api/types';
 import { formatDateTime, formatFileSize } from '@/utils/format';
 
@@ -13,6 +15,9 @@ const KIND: Record<AuditDocType, { icon: string; fg: string; bg: string }> = {
   attendance: { icon: 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4M8 15h2M13 15h3', fg: '#6b3fa0', bg: '#f0e9f9' },
   secp: { icon: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3M16 15l1.5 1.5L20 14', fg: '#067a35', bg: '#e3f2e8' },
 };
+
+/** Official logos shown instead of the icon (no bank logo: banks differ per company). */
+const LOGO: Partial<Record<AuditDocType, string>> = { fbr: fbrLogo, secp: secpLogo };
 
 export interface AuditDocCardFile {
   file_name: string;
@@ -46,11 +51,17 @@ export function AuditDocCard({ type, label, hint, file, required, busy, onView, 
       }
     >
       <div className="flex items-start gap-3">
-        <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-none" style={{ background: file ? k.bg : '#eef2ef', color: file ? k.fg : '#8aa095' }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={k.icon} />
-          </svg>
-        </span>
+        {LOGO[type] ? (
+          <span className="w-12 h-12 rounded-xl flex items-center justify-center flex-none bg-white border border-solid border-[#e3ece6] overflow-hidden">
+            <img src={LOGO[type]} alt="" className={'w-full h-full object-contain ' + (file ? '' : 'grayscale opacity-60')} />
+          </span>
+        ) : (
+          <span className="w-12 h-12 rounded-xl flex items-center justify-center flex-none" style={{ background: file ? k.bg : '#eef2ef', color: file ? k.fg : '#8aa095' }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={k.icon} />
+            </svg>
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <div className="font-bold text-[14px] text-[#10331d] leading-tight">
             {label}
