@@ -432,7 +432,7 @@ export function useDashboardModel() {
       vw: () => setPanel({ mode: 'view', id: e.id }),
       ed: () => editEmp(e),
       dl: () => setPanel({ mode: 'del', id: e.id }),
-      sp: () => setPanel({ mode: 'sep', id: e.id }),
+      sp: () => setPanel({ mode: 'status', id: e.id }),
       canSp: e.status === 'Active' || e.status === 'Inactive', canRev: e.status === 'Separated',
       rv: () => setPanel({ mode: 'rev', id: e.id }),
       tg: () => setPanel({ mode: 'status', id: e.id }),
@@ -636,7 +636,7 @@ export function useDashboardModel() {
       sepOk: () => { if (pr) void setPanel({ mode: 'status', id: pr.id }); },
       revOk: () => { if (pr) void setStatus(pr, 'Active'); }, editFromPanel: () => { if (pr) editEmp(pr); },
       statusOpen: panel?.mode === 'status', statusSel, statusReason,
-      setStatusSel: (s: string) => setStatusSel(s as 'Active' | 'Inactive' | 'Separated' | 'Retired' | 'Deceased'),
+      setStatusSel: (s: string) => setStatusSel(s as 'Active' | 'Inactive'),
       setStatusReason: (r: string) => setStatusReason(r),
       statusOk: () => { if (pr) void setStatus(pr, statusSel, statusReason || undefined); },
       regTitle: editId ? 'EDIT EMPLOYEE' : 'EMPLOYEE REGISTRATION', saveLabel: busy ? 'Saving…' : editId ? 'Update Employee' : 'Save Employee',
@@ -726,7 +726,7 @@ export function useDashboardModel() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, employees, contributions, changes, notifications, documentsQ.data, industriesQ.data, previewQ.data, previewQ.error, ccEdits, receiptQ.data, f4Q.data, f5ReceiptQ.data,
-      sel, open, menuOpen, userMenu, form, deps, editId, formErr, savedMsg, panel, pw, pwErr, pwDone, crForm, crErr, crMsg, viewCrId, doneInfo, busy, thisMonthDone, month]);
+      sel, open, menuOpen, userMenu, form, deps, editId, formErr, savedMsg, panel, pw, pwErr, pwDone, crForm, crErr, crMsg, viewCrId, doneInfo, busy, thisMonthDone, month, statusSel, statusReason]);
 
   const env: ViewEnv = {
     coName: profile?.name || '', empNo: profile?.ein || '', person: profile?.contact_person || '', dir: profile?.directorate || '',
