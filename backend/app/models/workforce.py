@@ -92,7 +92,7 @@ class Employee(TimestampMixin, Base):
 
     @property
     def worker_no_digits(self) -> str | None:
-        """The same number as digits only: W-26-102-004573-6 -> 261020045736."""
+        """The same number as digits only: already digits: 261020045736."""
         return _digits(self.worker_no)
 
 
@@ -128,7 +128,7 @@ class EmployeeDependent(TimestampMixin, Base):
 
     @property
     def worker_no_digits(self) -> str | None:
-        """Digits only: W-26-102-004573-6/02 -> 26102004573602."""
+        """Digits only: 261020045736/02 -> 26102004573602."""
         return _digits(self.worker_no)
 
 

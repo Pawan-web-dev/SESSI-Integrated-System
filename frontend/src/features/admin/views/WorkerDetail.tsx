@@ -61,7 +61,7 @@ export function WorkerDetail({ id }: { id: number }) {
             </div>
             {w.worker_no ? (
               <div className="mt-1 font-mono text-[15px] font-semibold text-essi-green">
-                Worker No. {w.worker_no} <span className="text-[13px] font-normal text-ink-muted">· {workerNoDigits(w.worker_no)}</span>
+                Worker ID {workerNoDigits(w.worker_no)}
               </div>
             ) : null}
           </div>

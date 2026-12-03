@@ -33,16 +33,16 @@ function EligibilityCheck() {
   return (
     <Panel title="Check eligibility">
       <p className="mt-0 mb-3 text-[13px] text-ink-muted">
-        Type the number the way it is on the card or the way the patient says it: W-26-102-004573-6 or 261020045736 for the worker,
-        W-26-102-004573-6/02 or 26102004573602 for a family member, or a 13-digit CNIC.
+        Type the number the way it is on the card or the way the patient says it: 261020045736 for the worker,
+        26102004573602 for a family member, or a 13-digit CNIC.
       </p>
       <form className="flex flex-wrap gap-3" onSubmit={submit}>
         <input
-          aria-label="Worker number or CNIC"
+          aria-label="Worker ID or CNIC"
           className={INPUT + ' flex-1 min-w-[220px] max-w-[420px] font-mono'}
           value={number}
           onChange={(e) => { setNumber(e.target.value); reset(); }}
-          placeholder="W-26-102-004573-6 or 261020045736"
+          placeholder="261020045736 (Worker ID) or CNIC"
         />
         <button className={BTN} disabled={isLoading || !number.trim()}>
           {isLoading ? 'Checking…' : 'Check'}

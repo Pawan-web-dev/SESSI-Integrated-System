@@ -76,7 +76,7 @@ export function formatFileSize(bytes: number): string {
   return Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
-/** The worker number as digits only, for typing at a counter: W-26-102-004573-6 -> 261020045736, …/02 -> 26102004573602. */
+/** The worker number as digits only, for typing at a counter: 261020045736, …/02 -> 26102004573602 (also turns an old W-26-102-004573-6 into digits). */
 export function workerNoDigits(workerNo: string | null | undefined): string {
   return (workerNo || '').replace(/\D/g, '');
 }

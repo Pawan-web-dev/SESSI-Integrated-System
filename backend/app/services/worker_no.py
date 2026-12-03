@@ -1,18 +1,16 @@
-"""ESSI worker number (Social Security Number of an insured worker).
+"""ESSI Worker ID (Social Security Number of an insured worker), stored as 12 digits: 261020045736.
 
-    W-YY-DDD-NNNNNN-C         e.g. W-26-102-004573-6
-    W       marks a worker number (an EIN is 102-93-000001, a CNIC 42101-1234567-1)
+    YYDDDNNNNNNC             e.g. 261020045736
+    (older form, still accepted when typed: W-26-102-004573-6)
     YY      year the worker was first registered (26 = 2026)
     DDD     Directorate where the worker was first registered
     NNNNNN  serial, counted separately per year + Directorate
     C       Luhn check digit of the 11 digits before it: a mistyped number is caught at once
 
-    Family members: the worker's number plus /01, /02 … (W-26-102-004573-6/01).
+    Family members: the Worker ID plus /01, /02 … (261020045736/01), or 14 digits (26102004573601).
 
-    The same number can also be written as digits only, for typing at a counter or a keypad:
-        W-26-102-004573-6     ->  261020045736     (12 digits)
-        W-26-102-004573-6/02  ->  26102004573602   (14 digits: the last two are the family member)
-    Both forms are accepted everywhere (see parse_any); a CNIC has 13 digits, so the three never get mixed up.
+    The Worker ID is the 12 digits only; the old W-26-102-004573-6 spelling is still accepted when typed (see parse_any).
+    A CNIC has 13 digits, so a Worker ID (12) and a family member number (14) never get mixed up with it.
 
 Rules:
   * one number per person for life: the worker is found by CNIC, so changing employer keeps the number;
@@ -51,7 +49,7 @@ class WorkerNoParts:
 
 def format_worker_no(p: WorkerNoParts) -> str:
     body = f'{p.year:02d}{p.directorate}{p.serial:06d}'
-    return f'W-{p.year:02d}-{p.directorate}-{p.serial:06d}-{luhn_digit(body)}'
+    return f'{body}{luhn_digit(body)}'  # digits only, e.g. 261020045736
 
 
 def parse_any(value: str | None) -> tuple[WorkerNoParts, int | None] | None:
@@ -91,8 +89,7 @@ def to_digits(worker_no: str | None) -> str | None:
     if not found:
         return None
     parts, member = found
-    body = format_worker_no(parts)[2:].replace('-', '')
-    return body + (f'{member:02d}' if member else '')
+    return format_worker_no(parts) + (f'{member:02d}' if member else '')
 
 
 def member_worker_no(worker_no: str, member_no: int) -> str:

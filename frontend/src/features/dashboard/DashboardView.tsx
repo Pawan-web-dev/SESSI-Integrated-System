@@ -4,6 +4,9 @@ import { AppFooter } from '@/components/layout/AppFooter';
 import { DashboardHeader } from './layout/DashboardHeader';
 import { DashboardSidebar } from './layout/DashboardSidebar';
 import { MobileMenuButton } from './layout/MobileMenuButton';
+import { NotificationPopup } from './layout/NotificationPopup';
+import { AuditSection } from './sections/audit/AuditSection';
+import { AuditModal } from './sections/audit/AuditModal';
 import { ComingSoonSection } from './sections/common/ComingSoonSection';
 import { BusinessInformationSection } from './sections/company-profile/BusinessInformationSection';
 import { ChangeRequestDetailsSection } from './sections/company-profile/ChangeRequestDetailsSection';
@@ -61,6 +64,7 @@ export function DashboardView({ v, P }: ViewProps) {
           {v.isBI ? <BusinessInformationSection v={v} P={P} /> : null}
           {v.isMD ? <MandatoryDocumentsSection v={v} P={P} /> : null}
           {v.isCL ? <ContactLocationSection v={v} P={P} /> : null}
+          {v.isAudit ? <AuditSection v={v} P={P} /> : null}
           {v.isPW ? <ChangePasswordSection v={v} P={P} /> : null}
           {v.isCRL ? <ChangeRequestsSection v={v} P={P} /> : null}
           {v.isCRF ? <NewChangeRequestSection v={v} P={P} /> : null}
@@ -69,6 +73,8 @@ export function DashboardView({ v, P }: ViewProps) {
         </main>
       </div>
       <AppFooter />
+      <NotificationPopup v={v} P={P} />
+      <AuditModal key={v.sel} onOpenPage={v.goAudit} />
     </div>
   );
 }

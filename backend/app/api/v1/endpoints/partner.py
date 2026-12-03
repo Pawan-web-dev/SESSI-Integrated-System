@@ -10,7 +10,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import DB, CurrentPartner
-from app.schemas.partner import EligibilityOut, PartnerEmployeePage
+from app.schemas.partner import EligibilityOut, PartnerEmployeePage, PartnerWorkerOut
 from app.services import eligibility, partner_employees
 
 router = APIRouter(prefix='/eligibility', tags=['Partners – eligibility'])
@@ -34,3 +34,11 @@ def list_employees(partner: CurrentPartner, db: DB, limit: int = Query(100, ge=1
     if partner.kind != 'HMIS':
         raise HTTPException(403, 'This key is not allowed to read employee data.')
     return partner_employees.list_employees(db, f'partner:{partner.id}:{partner.name}'[:120], limit, offset, status, updated_since)
+
+
+@employees_router.get('/{number:path}', response_model=PartnerWorkerOut)
+def worker_details(number: str, partner: CurrentPartner, db: DB):
+    """Complete record of one worker by Worker ID (261020045736) or CNIC (42101-5550001-1). HMIS and Pharmacy keys."""
+    if partner.kind not in ('HMIS', 'Pharmacy'):
+        raise HTTPException(403, 'This key is not allowed to read worker details.')
+    return partner_employees.worker_details(db, number, f'partner:{partner.id}:{partner.name}'[:120])

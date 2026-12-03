@@ -34,7 +34,7 @@ class EligibleEmployer(BaseModel):
 
 
 class FamilyMember(BaseModel):
-    id: str | None = Field(examples=['W-26-102-004573-6/01'])
+    id: str | None = Field(examples=['261020045736/01'])
     id_digits: str | None = Field(examples=['26102004573601'])
     name: str
     relation: str
@@ -42,7 +42,7 @@ class FamilyMember(BaseModel):
 
 
 class EligibilityOut(BaseModel):
-    id: str = Field(description='Number of the person looked up', examples=['W-26-102-004573-6/02'])
+    id: str = Field(description='Number of the person looked up', examples=['261020045736/02'])
     id_digits: str = Field(description='The same number as digits only', examples=['26102004573602'])
     person: str = Field(description='worker | family member')
     name: str
@@ -52,7 +52,7 @@ class EligibilityOut(BaseModel):
     date_of_birth: date | None
     cnic_masked: str | None = Field(examples=['*****-***0001-1'])
     photo: str | None = Field(description='Small JPEG as a data URL')
-    worker_no: str = Field(examples=['W-26-102-004573-6'])
+    worker_no: str = Field(examples=['261020045736'])
     worker_no_digits: str = Field(examples=['261020045736'])
     worker_name: str
     eligible: bool
@@ -67,8 +67,7 @@ class PartnerEmployeeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    worker_no: str | None
-    worker_no_digits: str | None
+    worker_id: str | None = Field(description='12-digit ESSI Worker ID', examples=['261020045736'])
     full_name: str
     father_name: str
     gender: str
@@ -97,3 +96,48 @@ class PartnerEmployeePage(BaseModel):
     limit: int
     offset: int
     items: list[PartnerEmployeeOut]
+
+
+class PartnerEmployment(BaseModel):
+    company_name: str
+    company_city: str
+    company_address: str
+    designation: str
+    employment_type: str
+    date_joined: date | None
+    status: str
+    status_reason: str | None
+
+
+class PartnerFamilyMember(BaseModel):
+    family_id: str | None = Field(examples=['26102004573601'])
+    name: str
+    relation: str
+    cnic: str | None
+    date_of_birth: date | None
+    gender: str | None
+    photo: str | None
+
+
+class PartnerWorkerOut(BaseModel):
+    """Complete record of one worker (Worker ID or CNIC)."""
+    worker_id: str = Field(examples=['261020045736'])
+    looked_up_id: str | None = Field(description='Set when a family member ID was typed', examples=['26102004573601'])
+    full_name: str
+    father_name: str
+    gender: str
+    cnic: str
+    date_of_birth: date | None
+    mobile: str
+    city: str | None
+    current_address: str | None
+    permanent_address: str | None
+    bank_name: str | None
+    bank_branch: str | None
+    iban: str | None
+    photo: str | None
+    eligible: bool
+    reason: str
+    last_paid_month: str | None
+    employments: list[PartnerEmployment]
+    family: list[PartnerFamilyMember]
