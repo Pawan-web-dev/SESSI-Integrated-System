@@ -8,6 +8,7 @@ import { ROUTES } from './routes';
 
 // Larger pages are loaded on demand so the login page opens quickly.
 const RegisterPage = lazy(() => import('@/features/registration/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const CorrectionPage = lazy(() => import('@/features/registration/pages/CorrectionPage').then((m) => ({ default: m.CorrectionPage })));
 const ApplicationSubmittedPage = lazy(() => import('@/features/registration/pages/ApplicationSubmittedPage').then((m) => ({ default: m.ApplicationSubmittedPage })));
 const InboxPage = lazy(() => import('@/features/inbox/pages/InboxPage').then((m) => ({ default: m.InboxPage })));
 const AdminPage = lazy(() => import('@/features/admin/pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -23,6 +24,7 @@ export default function App() {
         <Route path={ROUTES.login} element={<LoginPage />} />
         <Route path={ROUTES.register} element={<RegisterPage />} />
         <Route path={ROUTES.applicationSubmitted} element={<ApplicationSubmittedPage />} />
+        <Route path={ROUTES.correct} element={<CorrectionPage />} />
         <Route path={ROUTES.inbox} element={<InboxPage />} />
         <Route path={ROUTES.admin} element={<AdminPage />} />
         <Route path={ROUTES.dashboard} element={<DashboardPage />} />

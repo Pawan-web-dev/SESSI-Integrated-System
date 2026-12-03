@@ -64,6 +64,11 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/applications/${id}/progress`, method: 'POST', body }),
       invalidatesTags: ['Applications', 'Outbox'],
     }),
+    /** Send the application back for correction (not a rejection): a reason and the documents to upload again. */
+    returnApplication: build.mutation<ApplicationDetail, { id: number; reason: string; documents: { doc_type: string; note: string }[] }>({
+      query: ({ id, ...body }) => ({ url: `/admin/applications/${id}/return`, method: 'POST', body }),
+      invalidatesTags: ['Applications', 'Outbox'],
+    }),
     approveApplication: build.mutation<ApplicationDetail, number>({
       query: (id) => ({ url: `/admin/applications/${id}/approve`, method: 'POST' }),
       invalidatesTags: ['Applications', 'Outbox', 'AdminDashboard', 'AdminEmployers'],
@@ -130,7 +135,7 @@ export const adminApi = baseApi.injectEndpoints({
 export const {
   useGetAdminDashboardQuery, useGetAdminEmployersQuery, useGetAdminEmployerQuery, useGetAdminWorkersQuery, useGetAdminWorkerQuery,
   useAddDependentMutation, useUpdateDependentMutation, useDeleteDependentMutation,
-  useAdminLoginMutation, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation,
+  useAdminLoginMutation, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation, useReturnApplicationMutation,
   useRejectApplicationMutation, useGetChangeRequestsForReviewQuery, useDecideChangeRequestMutation,
   useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation,
   useGetPartnerKeysQuery, useCreatePartnerKeyMutation, useRevokePartnerKeyMutation, useDeletePartnerKeyMutation, useCheckEligibilityMutation,

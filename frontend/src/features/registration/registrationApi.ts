@@ -1,6 +1,6 @@
 /** Employer registration: contact verification and submission. */
 import { baseApi } from '@/services/api/baseApi';
-import type { Application, Message, RegistrationRequest, UploadedDocument } from '@/services/api/types';
+import type { Application, CorrectionFields, CorrectionOpen, Message, RegistrationRequest, UploadedDocument } from '@/services/api/types';
 
 export const registrationApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -24,6 +24,20 @@ export const registrationApi = baseApi.injectEndpoints({
     checkIdentity: build.mutation<{ cnic_exists: boolean; email_exists: boolean }, { cnic: string; email: string }>({
       query: (body) => ({ url: '/registrations/identity-check', method: 'POST', body }),
     }),
+    /** The officer sent the application back: one-time codes go to the mobile and e-mail registered on it. */
+    correctionCodes: build.mutation<Message, { app_no: string; cnic: string }>({
+      query: (body) => ({ url: '/registrations/correction/codes', method: 'POST', body }),
+    }),
+    correctionVerify: build.mutation<{ contact_token: string }, { app_no: string; cnic: string; mobile_code: string; email_code: string }>({
+      query: (body) => ({ url: '/registrations/correction/verify', method: 'POST', body }),
+    }),
+    correctionOpen: build.mutation<CorrectionOpen, { app_no: string; cnic: string; contact_token: string }>({
+      query: (body) => ({ url: '/registrations/correction/open', method: 'POST', body }),
+    }),
+    correctionSubmit: build.mutation<Application, { app_no: string; cnic: string; contact_token: string; fields: CorrectionFields; documents: Record<string, string> }>({
+      query: (body) => ({ url: '/registrations/correction/submit', method: 'POST', body }),
+      invalidatesTags: ['Applications', 'Outbox'],
+    }),
     submitRegistration: build.mutation<Application, RegistrationRequest>({
       query: (body) => ({ url: '/registrations', method: 'POST', body }),
       invalidatesTags: ['Applications', 'Outbox'],
@@ -31,7 +45,8 @@ export const registrationApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSendContactCodesMutation, useVerifyContactMutation, useUploadDocumentMutation, useSubmitRegistrationMutation, useCheckIdentityMutation } = registrationApi;
+export const { useSendContactCodesMutation, useVerifyContactMutation, useUploadDocumentMutation, useSubmitRegistrationMutation, useCheckIdentityMutation,
+  useCorrectionCodesMutation, useCorrectionVerifyMutation, useCorrectionOpenMutation, useCorrectionSubmitMutation } = registrationApi;
 
 /** The last application submitted in this browser, so the status page can track it. */
 const LAST_KEY = 'essi:lastApplication';

@@ -141,6 +141,7 @@ export function ApplicationSubmittedPage() {
 
   const approved = application.status === 'approved';
   const rejected = application.status === 'rejected';
+  const correction = application.status === 'correction';
 
   return (
     <PortalPage label="Application Submitted Successfully!">
@@ -173,14 +174,16 @@ export function ApplicationSubmittedPage() {
 
           {/* Heading & Subtitle */}
           <h1 id="w-h1" className="text-[26px] md:text-[32px] font-extrabold text-[#0b4d24] mb-3">
-            {approved ? 'Registration Approved!' : rejected ? 'Application Not Approved' : 'Application Submitted Successfully!'}
+            {approved ? 'Registration Approved!' : rejected ? 'Application Not Approved' : correction ? 'Application Needs Correction' : 'Application Submitted Successfully!'}
           </h1>
           <p className="text-[15px] md:text-[16px] text-[#374151] max-w-[680px] mx-auto mb-8 leading-relaxed">
             {approved
               ? `Your registration is approved. Your Employer No. is ${application.employer_no}. Log in with it (or your CNIC / e-mail) and the password you created.`
               : rejected
                 ? `Your application was not approved. Reason: ${application.rejection_reason || '-'}. Please register again with corrected details.`
-                : 'Your registration application has been submitted and is currently under review by ESSI Sindh. You will be notified by SMS and e-mail once it is approved.'}
+                : correction
+                  ? `ESSI asked for a correction: ${application.correction?.reason || '-'}. It is still the same application; press Correct application and change only what was asked.`
+                  : 'Your registration application has been submitted and is currently under review by ESSI Sindh. You will be notified by SMS and e-mail once it is approved.'}
           </p>
 
           {/* Application Reference & Submission Date Container */}
@@ -264,6 +267,14 @@ export function ApplicationSubmittedPage() {
               </svg>
               {approved ? 'Go to Login' : 'Back to Login'}
             </button>
+            {correction ? (
+              <button
+                onClick={() => navigate(ROUTES.correct, { state: { appNo: last.app_no, cnic: last.cnic } })}
+                className="inline-flex items-center gap-2.5 bg-[#8a5200] hover:bg-[#6d4100] text-white font-semibold px-8 py-3.5 rounded-xl text-[16px] shadow-sm cursor-pointer border-0"
+              >
+                Correct application
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

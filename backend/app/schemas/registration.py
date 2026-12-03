@@ -76,6 +76,20 @@ class EventOut(BaseModel):
     at: datetime
 
 
+class CorrectionDocumentOut(BaseModel):
+    doc_type: str
+    label: str
+    note: str | None = None
+
+
+class CorrectionInfoOut(BaseModel):
+    """What the officer asked the company to fix (shown while the application is in the 'correction' status)."""
+    round: int
+    max_rounds: int
+    reason: str
+    documents: list[CorrectionDocumentOut]
+
+
 class ApplicationOut(BaseModel):
     app_no: str
     status: str
@@ -86,6 +100,7 @@ class ApplicationOut(BaseModel):
     rejection_reason: str | None
     stages: list[StageOut]
     events: list[EventOut]
+    correction: CorrectionInfoOut | None = None
 
 
 class ApplicationSummaryOut(BaseModel):
@@ -118,6 +133,8 @@ class ApplicationDocumentOut(BaseModel):
     size: int | None = None
     uploaded_at: datetime | None = None
     status: str | None = None  # employer view: Verified | Uploaded | Not provided
+    reupload_required: bool = False  # the officer asked for this document to be uploaded again
+    reupload_note: str | None = None
 
 
 class DocumentUploadOut(BaseModel):
@@ -148,6 +165,70 @@ class ApplicationDetailOut(ApplicationOut):
     expected_workers: int | None
     documents: list[ApplicationDocumentOut]
     employer_no_on_approval: str
+
+
+class ReturnDocumentIn(BaseModel):
+    doc_type: str
+    note: str = Field(default='', max_length=300)
+
+
+class ReturnIn(BaseModel):
+    """Officer: send the application back for correction (not a rejection)."""
+    reason: str = Field(min_length=5, max_length=500)
+    documents: list[ReturnDocumentIn] = Field(default_factory=list, description='Documents the company must upload again')
+
+
+class CorrectionAuthIn(BaseModel):
+    app_no: str
+    cnic: str
+
+
+class CorrectionVerifyIn(CorrectionAuthIn):
+    mobile_code: str
+    email_code: str
+
+
+class CorrectionOpenIn(CorrectionAuthIn):
+    contact_token: str
+
+
+class CorrectionFields(BaseModel):
+    """The details a company may correct (the applicant's identity, district and business type stay as registered)."""
+    employer_name: str = Field(min_length=2, max_length=200)
+    business_address: str = Field(min_length=3, max_length=300)
+    secp_no: str = Field(min_length=1, max_length=40)
+    ntn: str = Field(min_length=1, max_length=20)
+    srb_no: str = Field(min_length=1, max_length=40)
+    gps: str = Field(min_length=1, max_length=80)
+    contact_person: str = Field(min_length=2, max_length=120)
+    designation: str = Field(min_length=1, max_length=80)
+    contact_mobile: str
+    contact_email: EmailStr
+    office_phone: str | None = None
+    expected_workers: int = Field(ge=1)
+    operations_started: date
+
+
+class CorrectionDocumentState(BaseModel):
+    doc_type: str
+    label: str
+    required: bool
+    file_name: str | None
+    reupload_required: bool
+    reupload_note: str | None
+
+
+class CorrectionOpenOut(BaseModel):
+    app_no: str
+    employer_name: str
+    correction: CorrectionInfoOut
+    fields: CorrectionFields
+    documents: list[CorrectionDocumentState]
+
+
+class CorrectionSubmitIn(CorrectionOpenIn):
+    fields: CorrectionFields
+    documents: dict[str, str] = Field(default_factory=dict, description='doc type -> file_id from POST /registrations/documents')
 
 
 class IdentityCheckIn(BaseModel):

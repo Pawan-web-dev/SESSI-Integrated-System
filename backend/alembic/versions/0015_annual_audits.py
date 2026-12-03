@@ -1,7 +1,7 @@
 """annual audits: audits and audit_documents
 
-Revision ID: 0012
-Revises: 0011
+Revision ID: 0015
+Revises: 0014
 Create Date: 2026-12-03 10:00:00
 """
 from collections.abc import Sequence
@@ -9,13 +9,15 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0012'
-down_revision: str | None = '0011'
+revision: str = '0015'
+down_revision: str | None = '0014'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    if 'audits' in sa.inspect(op.get_bind()).get_table_names():
+        return  # already created on this database before the revision numbers were sorted out
     op.create_table(
         'audits',
         sa.Column('id', sa.Integer(), nullable=False),

@@ -13,7 +13,7 @@ interface RegistrationsTableProps {
 
 /** Table of applications for the selected tab (pending / approved / rejected). */
 export function RegistrationsTable({ tab, rows, onReview }: RegistrationsTableProps) {
-  const headers = ['Application No.', 'Company', 'Applicant', 'CNIC', 'Submitted', tab === 'pending' ? 'Action' : 'Employer No.'];
+  const headers = ['Application No.', 'Company', 'Applicant', 'CNIC', 'Submitted', tab === 'pending' ? 'Action' : tab === 'correction' ? 'Waiting for the company' : 'Employer No.'];
   return (
     <table id="ad-tbl" className="w-full border-collapse text-[14px]">
       <tbody>
@@ -41,6 +41,10 @@ export function RegistrationsTable({ tab, rows, onReview }: RegistrationsTablePr
                     <br />
                     <small>{'Step ' + (Math.min(a.stage, 3) + 1) + ' of 4: ' + NEXT_STEP[Math.min(a.stage, 3) - 1]}</small>
                   </>
+                ) : tab === 'correction' ? (
+                  <button className="link" onClick={() => onReview(a.id)}>
+                    View
+                  </button>
                 ) : (
                   <>
                     {a.employer_no || '—'}
@@ -62,7 +66,7 @@ export function RegistrationsTable({ tab, rows, onReview }: RegistrationsTablePr
         ) : (
           <tr>
             <td colSpan={6} className={`${CELL} text-ink-muted p-4.5`}>
-              {'No ' + tab + ' applications.'}
+              {'No ' + (tab === 'correction' ? 'applications waiting for correction' : tab + ' applications') + '.'}
             </td>
           </tr>
         )}

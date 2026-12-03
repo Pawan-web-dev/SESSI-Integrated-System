@@ -13,7 +13,7 @@ export function RegisterPage() {
   const directorates = useGetDirectoratesQuery();
 
   useEffect(() => {
-    document.title = 'Employer Registration | ESSI Sindh';
+    document.title = 'Employer Registration | SESSI Sindh';
     window.scrollTo(0, 0);
   }, []);
 

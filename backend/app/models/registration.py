@@ -21,6 +21,13 @@ EVENT_DOCS = 'docs'
 EVENT_INSPECT = 'inspect'
 EVENT_FINAL = 'final'
 EVENT_REJECTED = 'rejected'
+EVENT_CORRECTION = 'correction'  # the officer sent the application back to the company
+EVENT_RESUBMITTED = 'resubmitted'  # the company corrected it and sent it again
+
+# Application status 'correction' (besides pending | approved | rejected): waiting for the company to fix what the officer listed
+CORRECTION = 'correction'
+# how many times one application can be sent back before it must be approved or rejected
+MAX_CORRECTIONS = 3
 
 
 class RegistrationApplication(TimestampMixin, Base):
@@ -35,6 +42,7 @@ class RegistrationApplication(TimestampMixin, Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by: Mapped[str | None] = mapped_column(String(80))
     rejection_reason: Mapped[str | None] = mapped_column(Text)
+    correction_round: Mapped[int] = mapped_column(Integer, default=0)  # how many times it was sent back for correction
 
     employer = relationship('Employer')
     events: Mapped[list['ApplicationEvent']] = relationship(back_populates='application', order_by='ApplicationEvent.id')
@@ -64,6 +72,9 @@ class ApplicationDocument(TimestampMixin, Base):
     file_name: Mapped[str] = mapped_column(String(200))
     required: Mapped[bool] = mapped_column(Boolean, default=True)
     file_id: Mapped[str | None] = mapped_column(ForeignKey('stored_files.id'))
+    # the officer sent the application back and wants this document uploaded again, and why
+    reupload_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    reupload_note: Mapped[str | None] = mapped_column(String(300))
 
     file: Mapped[StoredFile | None] = relationship()
 

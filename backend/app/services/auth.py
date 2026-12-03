@@ -96,6 +96,10 @@ def login_employer(db: Session, login_id: str, password: str) -> tuple[str, Empl
     user.locked_until = None
     employer = user.employer
     app = _application(db, employer.id)
+    if employer.status == PENDING and app and app.status == 'correction':
+        db.commit()
+        raise ServiceError(
+            f'Your application {app.app_no} needs a correction. Open “Track my application” on this page and press “Correct application”.', 403)
     if employer.status == PENDING:
         db.commit()
         raise ServiceError(

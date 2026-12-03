@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/app/routes';
 import { ApplicationTimeline } from '@/components/shared/ApplicationTimeline';
 import { Alert } from '@/components/ui/Alert';
 import { Modal } from '@/components/ui/Modal';
@@ -8,6 +10,7 @@ import { useLazyTrackApplicationQuery } from '../authApi';
 
 const STATUS_STYLE = {
   pending: ['Pending approval', '#fff4d6', '#8a5200'],
+  correction: ['Needs correction', '#fff4d6', '#8a5200'],
   approved: ['Approved', '#dff3e5', '#0b4d24'],
   rejected: ['Rejected', '#fdecea', '#b00020'],
 } as const;
@@ -46,7 +49,7 @@ export function TrackApplicationModal({ open, onClose }: { open: boolean; onClos
       </h1>
       <p className="sub">Enter the Application No. you received after registering and your CNIC.</p>
       <Alert kind="error" message={error} />
-      <div id="tr-res">{result ? <TrackResult application={result} /> : null}</div>
+      <div id="tr-res">{result ? <TrackResult application={result} cnic={cnic.trim()} /> : null}</div>
       <div className="f">
         <label htmlFor="tr-a">Application No.</label>
         <input ref={appNoRef} className="inp" id="tr-a" placeholder="REG-2026-12345" value={appNo} onChange={(e) => setAppNo(e.target.value)} />
@@ -67,11 +70,24 @@ export function TrackApplicationModal({ open, onClose }: { open: boolean; onClos
   );
 }
 
-function TrackResult({ application: a }: { application: Application }) {
+function TrackResult({ application: a, cnic }: { application: Application; cnic: string }) {
+  const navigate = useNavigate();
   const status = a.status;
   const [label, bg, fg] = STATUS_STYLE[status];
   const message =
-    status === 'pending' ? (
+    status === 'correction' ? (
+      <>
+        ESSI asked for a correction: <b>{a.correction?.reason || '-'}</b>
+        {a.correction?.documents.length ? (
+          <>
+            <br />
+            Upload again: {a.correction.documents.map((d) => d.label + (d.note ? ' (' + d.note + ')' : '')).join('; ')}.
+          </>
+        ) : null}
+        <br />
+        It is still the same application. Press “Correct application” and change only what was asked.
+      </>
+    ) : status === 'pending' ? (
       'ESSI is verifying your documents. Check again later.'
     ) : status === 'approved' ? (
       <>
@@ -87,6 +103,13 @@ function TrackResult({ application: a }: { application: Application }) {
         <br />
         <span className="text-[14px] text-[#25324a]">{message}</span>
       </div>
+      {status === 'correction' ? (
+        <div className="mb-3.5">
+          <button type="button" className="btn" id="tr-correct" onClick={() => navigate(ROUTES.correct, { state: { appNo: a.app_no, cnic } })}>
+            Correct application
+          </button>
+        </div>
+      ) : null}
       <ApplicationTimeline application={a} />
     </>
   );

@@ -9,7 +9,8 @@ from app.schemas.common import (
     DirectorateOut, EmployerLoginIn, IndustryOut, Message, OutboxOut, ResetConfirmIn, ResetRequestIn, ResetRequestOut, TokenOut,
 )
 from app.schemas.registration import (
-    ApplicationOut, ContactCodesIn, ContactTokenOut, ContactVerifyIn, DocumentUploadOut, IdentityCheckIn, IdentityCheckOut, RegistrationIn, TrackIn,
+    ApplicationOut, ContactCodesIn, ContactTokenOut, ContactVerifyIn, CorrectionAuthIn, CorrectionOpenIn, CorrectionOpenOut, CorrectionSubmitIn,
+    CorrectionVerifyIn, DocumentUploadOut, IdentityCheckIn, IdentityCheckOut, RegistrationIn, TrackIn,
 )
 from app.services import auth, registration
 from app.services.formatting import digits
@@ -92,6 +93,31 @@ def submit(body: RegistrationIn, db: DB):
 def track(body: TrackIn, db: DB):
     """"Track my application": Application No. + CNIC."""
     return registration.application_view(registration.track(db, body.app_no, body.cnic))
+
+
+# ---------------------------------------------------------------- correction: the officer sent the application back
+@router.post('/registrations/correction/codes', response_model=Message, tags=['Registration – correction'])
+def correction_codes(body: CorrectionAuthIn, db: DB):
+    """Send one-time codes to the mobile number and e-mail registered on the application."""
+    return Message(message=registration.correction_send_codes(db, body.app_no, body.cnic))
+
+
+@router.post('/registrations/correction/verify', response_model=ContactTokenOut, tags=['Registration – correction'])
+def correction_verify(body: CorrectionVerifyIn, db: DB):
+    token = registration.correction_verify(db, body.app_no, body.cnic, body.mobile_code, body.email_code)
+    return ContactTokenOut(contact_token=token)
+
+
+@router.post('/registrations/correction/open', response_model=CorrectionOpenOut, tags=['Registration – correction'])
+def correction_open(body: CorrectionOpenIn, db: DB):
+    """What the officer asked for, and the details to correct. Needs the verified contact token."""
+    return registration.correction_open(db, body.app_no, body.cnic, body.contact_token)
+
+
+@router.post('/registrations/correction/submit', response_model=ApplicationOut, tags=['Registration – correction'])
+def correction_submit(body: CorrectionSubmitIn, db: DB):
+    """Send the corrections: the same application goes back to pending review."""
+    return registration.application_view(registration.correction_submit(db, body))
 
 
 # ---------------------------------------------------------------- demo

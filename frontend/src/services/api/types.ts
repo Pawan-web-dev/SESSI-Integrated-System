@@ -1,6 +1,7 @@
 /** Shapes returned by the SESSI backend (backend/app/schemas). Dates are ISO strings. */
 
-export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
+/** 'correction' = the officer sent the application back to the company; it is still the same application */
+export type ApplicationStatus = 'pending' | 'correction' | 'approved' | 'rejected';
 
 export interface TokenResponse {
   access_token: string;
@@ -38,6 +39,44 @@ export interface ApplicationEventInfo {
   note: string | null;
   at: string;
 }
+/** What the officer asked the company to fix (status 'correction'). */
+export interface CorrectionInfo {
+  round: number;
+  max_rounds: number;
+  reason: string;
+  documents: { doc_type: string; label: string; note: string | null }[];
+}
+/** The details a company may correct while its application is sent back. */
+export interface CorrectionFields {
+  employer_name: string;
+  business_address: string;
+  secp_no: string;
+  ntn: string;
+  srb_no: string;
+  gps: string;
+  contact_person: string;
+  designation: string;
+  contact_mobile: string;
+  contact_email: string;
+  office_phone: string | null;
+  expected_workers: number;
+  operations_started: string;
+}
+export interface CorrectionDocumentState {
+  doc_type: string;
+  label: string;
+  required: boolean;
+  file_name: string | null;
+  reupload_required: boolean;
+  reupload_note: string | null;
+}
+export interface CorrectionOpen {
+  app_no: string;
+  employer_name: string;
+  correction: CorrectionInfo;
+  fields: CorrectionFields;
+  documents: CorrectionDocumentState[];
+}
 export interface Application {
   app_no: string;
   status: ApplicationStatus;
@@ -48,6 +87,7 @@ export interface Application {
   rejection_reason: string | null;
   stages: StageInfo[];
   events: ApplicationEventInfo[];
+  correction?: CorrectionInfo | null;
 }
 export interface ApplicationSummary {
   id: number;
@@ -89,6 +129,9 @@ export interface ApplicationDetail extends Application {
 }
 /** A document uploaded with a registration application (also the employer's "Mandatory Documents"). */
 export interface ApplicationDocument {
+  /** the officer asked for this document to be uploaded again (application sent back for correction) */
+  reupload_required?: boolean;
+  reupload_note?: string | null;
   /** null for a document type that was not uploaded */
   id: number | null;
   doc_type: string;

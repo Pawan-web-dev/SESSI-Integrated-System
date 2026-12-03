@@ -81,7 +81,7 @@ export function ContactLocationStep({ v }: ViewProps) {
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label className="font-semibold text-ink">
-              {"ESSI Directorate"}
+              {"SESSI Directorate"}
             </label>
             <input type={"text"} readOnly value={v.directorate} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full font-[inherit] bg-[#f1f1f1]" />
             <span className="text-[12px] text-ink-muted">

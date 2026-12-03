@@ -97,7 +97,7 @@ export function validateStep(step: Step, f: Fields, docs: Record<string, Uploade
     };
     const miss = Object.keys(labels).filter((k) => bad(f, k)).map((k) => labels[k]);
     if (miss.length) return 'Please fill in: ' + miss.join(', ') + '.';
-    if (!directorateFor(directorates, str(f, 'dist'))) return 'There is no ESSI Directorate for that district yet. Choose another district or contact ESSI.';
+    if (!directorateFor(directorates, str(f, 'dist'))) return 'There is no SESSI Directorate for that district yet. Choose another district or contact ESSI.';
   }
   if (step === 2) {
     const miss = DOCS.filter((d) => d[2] && !docs[d[0]]).map((d) => d[1]);

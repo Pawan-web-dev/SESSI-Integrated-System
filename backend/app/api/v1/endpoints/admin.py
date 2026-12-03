@@ -11,7 +11,7 @@ from app.schemas.audit import AdminAuditDetailOut, AdminAuditOut, AuditAssessIn,
 from app.schemas.common import AdminLoginIn, AuditOut, Message, TokenOut
 from app.schemas.employer import ChangeRequestDecisionIn, ChangeRequestOut, DependentIn, DependentOut
 from app.schemas.partner import EligibilityOut, PartnerKeyCreatedOut, PartnerKeyIn, PartnerKeyOut
-from app.schemas.registration import ApplicationDetailOut, ApplicationListOut, ProgressIn, RejectIn
+from app.schemas.registration import ApplicationDetailOut, ApplicationListOut, ProgressIn, RejectIn, ReturnIn
 from app.services import admin_overview, audits, auth, change_requests, eligibility, employees, partner_keys, registration
 from app.services.files import file_response
 from app.services.notify import audit
@@ -108,7 +108,7 @@ def check_eligibility(number: str, admin: CurrentAdmin, db: DB):
 
 # ---------------------------------------------------------------- registrations
 @router.get('/applications', response_model=ApplicationListOut, tags=['Admin – registrations'])
-def list_applications(admin: CurrentAdmin, db: DB, status: str = Query('pending', pattern='^(pending|approved|rejected)$')):
+def list_applications(admin: CurrentAdmin, db: DB, status: str = Query('pending', pattern='^(pending|correction|approved|rejected)$')):
     counts, items = registration.list_applications(db, status)
     out = []
     for app in items:
@@ -150,6 +150,14 @@ def approve(application_id: int, admin: CurrentAdmin, db: DB):
     """Approve and issue the permanent Employer Identification Number."""
     app = registration.get_application(db, application_id)
     registration.approve(db, app, admin_actor(admin))
+    return registration.application_detail(db, app)
+
+
+@router.post('/applications/{application_id}/return', response_model=ApplicationDetailOut, tags=['Admin – registrations'])
+def return_application(application_id: int, body: ReturnIn, admin: CurrentAdmin, db: DB):
+    """Send the application back for correction: same application, with a reason and the documents to upload again."""
+    app = registration.get_application(db, application_id)
+    registration.return_for_correction(db, app, body.reason, admin_actor(admin), [(d.doc_type, d.note) for d in body.documents])
     return registration.application_detail(db, app)
 
 

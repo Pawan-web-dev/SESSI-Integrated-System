@@ -4,6 +4,7 @@ export const ROUTES = {
   login: '/login',
   register: '/register',
   applicationSubmitted: '/welcome',
+  correct: '/correct',
   inbox: '/inbox',
   admin: '/admin',
   dashboard: '/dashboard',

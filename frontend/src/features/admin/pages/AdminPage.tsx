@@ -24,7 +24,8 @@ import { EmployersView } from '../views/EmployersView';
 import { PartnersView } from '../views/PartnersView';
 import { WorkersView } from '../views/WorkersView';
 
-const TABS: ApplicationStatus[] = ['pending', 'approved', 'rejected'];
+const TABS: ApplicationStatus[] = ['pending', 'correction', 'approved', 'rejected'];
+const TAB_LABEL: Record<ApplicationStatus, string> = { pending: 'Pending', correction: 'Needs correction', approved: 'Approved', rejected: 'Rejected' };
 
 const NAV: { key: AdminSection; label: string; icon: string; group: string; subtitle: string }[] = [
   { key: 'dashboard', label: 'Dashboard', icon: ICON.dashboard, group: 'Overview', subtitle: 'Establishments, workforce and collections at a glance' },
@@ -185,7 +186,7 @@ function RegistrationsSection() {
       <div id="ad-tabs" className="flex gap-2 flex-wrap mb-4">
         {TABS.map((k) => (
           <button key={k} className={`btn ${k === tab ? '' : 'ghost'} min-h-[40px]`} onClick={() => dispatch(applicationStatusChanged(k))}>
-            {k.charAt(0).toUpperCase() + k.slice(1) + ' (' + (data?.counts[k] ?? 0) + ')'}
+            {TAB_LABEL[k] + ' (' + (data?.counts[k] ?? 0) + ')'}
           </button>
         ))}
       </div>

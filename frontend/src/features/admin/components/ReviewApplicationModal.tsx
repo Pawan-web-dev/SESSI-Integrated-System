@@ -8,7 +8,7 @@ import { openDocument } from '@/features/documents/documentViewerSlice';
 import { adminDocumentUrl } from '@/services/api/files';
 import type { ApplicationDetail, ApplicationStatus } from '@/services/api/types';
 import { formatDateTime, formatFileSize } from '@/utils/format';
-import { useApproveApplicationMutation, useGetApplicationQuery, usePostProgressMutation, useRejectApplicationMutation } from '../adminApi';
+import { useApproveApplicationMutation, useGetApplicationQuery, usePostProgressMutation, useRejectApplicationMutation, useReturnApplicationMutation } from '../adminApi';
 
 const BOX_CLASSES = 'max-w-[760px] max-h-[92vh] overflow-auto';
 const CELL = 'p-2 border border-solid border-essi-line text-left align-middle text-[13px]';
@@ -27,17 +27,23 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
   const [postProgress, progress] = usePostProgressMutation();
   const [approveApplication, approving] = useApproveApplicationMutation();
   const [rejectApplication, rejecting] = useRejectApplicationMutation();
+  const [returnApplication, returning] = useReturnApplicationMutation();
   const [showReject, setShowReject] = useState(false);
+  const [showReturn, setShowReturn] = useState(false);
+  /** documents to upload again: document type -> note for the company */
+  const [flags, setFlags] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [stage, setStage] = useState('2');
   const [note, setNote] = useState('');
   const reasonRef = useRef<HTMLInputElement>(null);
-  const busy = progress.isLoading || approving.isLoading || rejecting.isLoading;
+  const busy = progress.isLoading || approving.isLoading || rejecting.isLoading || returning.isLoading;
 
   useEffect(() => {
     if (applicationId === null) return;
     setShowReject(false);
+    setShowReturn(false);
+    setFlags({});
     setError('');
     setReason('');
     setNote('');
@@ -59,6 +65,7 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
   }
   const id = application.id;
   const pending = application.status === 'pending';
+  const waiting = application.status === 'correction';
 
   const run = async (work: () => Promise<void>) => {
     try {
@@ -85,13 +92,31 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
   const reject = () => {
     if (!showReject) {
       setShowReject(true);
+      setShowReturn(false);
+      setError('');
       setTimeout(() => reasonRef.current?.focus(), 0);
       return;
     }
     if (reason.trim().length < 5) return setError('Enter a reason (at least 5 characters).');
     void run(async () => {
       await rejectApplication({ id, reason: reason.trim() }).unwrap();
-      onChanged('Rejected ' + application.employer_name + '. The applicant was notified.', 'rejected');
+      onChanged('Rejected ' + application.employer_name + ' for good. The applicant was notified.', 'rejected');
+    });
+  };
+
+  /** Not a rejection: the same application goes back to the company with what to fix. */
+  const sendBack = () => {
+    if (!showReturn) {
+      setShowReturn(true);
+      setShowReject(false);
+      setError('');
+      setTimeout(() => reasonRef.current?.focus(), 0);
+      return;
+    }
+    if (reason.trim().length < 5) return setError('Tell the company what to correct (at least 5 characters).');
+    void run(async () => {
+      await returnApplication({ id, reason: reason.trim(), documents: Object.entries(flags).map(([doc_type, n]) => ({ doc_type, note: n.trim() })) }).unwrap();
+      onChanged('Sent ' + application.employer_name + ' back for correction. The applicant was notified and can fix it on the same application.', 'correction');
     });
   };
 
@@ -102,7 +127,19 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
       </h1>
       <div id="rv-body">
         <ApplicationDetails application={application} />
-        <ApplicationDocuments application={application} />
+        {waiting ? (
+          <div className="mt-3 p-3 border border-solid border-[#e6cf8a] rounded-[10px] bg-[#fff8e1] text-[14px]" id="rv-waiting">
+            <b>Waiting for the company to correct this application</b> (correction {application.correction?.round ?? '?'} of {application.correction?.max_rounds ?? '?'}).
+            <div className="whitespace-pre-line mt-1">Reason sent: {application.correction?.reason || '-'}</div>
+          </div>
+        ) : null}
+        <ApplicationDocuments
+          application={application}
+          selecting={showReturn}
+          flags={flags}
+          onToggle={(type) => setFlags((f) => (type in f ? Object.fromEntries(Object.entries(f).filter(([k]) => k !== type)) : { ...f, [type]: '' }))}
+          onNote={(type, text) => setFlags((f) => ({ ...f, [type]: text }))}
+        />
         {pending ? (
           <div className="mt-3.5 p-3 border border-solid border-essi-line rounded-[10px] bg-[#f6fbf8]">
             <b className="text-[14px]">Post a progress update</b>
@@ -123,12 +160,21 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
         {application.status !== 'approved' ? <h3 className="text-[15px] mt-4 mx-0 mb-0 text-[#10331d]">Application progress</h3> : null}
         <ApplicationTimeline application={application} hideStages={application.status === 'approved'} />
       </div>
-      <div id="rv-rej" style={{ display: showReject ? undefined : 'none' }}>
+      <div id="rv-rej" style={{ display: showReject || showReturn ? undefined : 'none' }}>
         <div className="f mt-3">
           <label htmlFor="rv-reason">
-            Reason for rejection <i>*</i>
+            {showReturn ? 'What should the company correct?' : 'Reason for the final rejection'} <i>*</i>
           </label>
-          <input ref={reasonRef} className="inp" id="rv-reason" placeholder="e.g. SECP certificate is not readable" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <input
+            ref={reasonRef}
+            className="inp"
+            id="rv-reason"
+            placeholder={showReturn ? 'e.g. NTN and bank details are not visible' : 'e.g. The documents are not genuine'}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          {showReturn ? <small className="text-ink-muted">Tick the documents that must be uploaded again in the table above. Everything else is kept.</small> : null}
+          {showReject ? <small className="text-danger">A final rejection closes the application. Use “Send back for correction” when the problem can be fixed.</small> : null}
         </div>
       </div>
       <Alert kind="error" message={error} />
@@ -136,10 +182,15 @@ export function ReviewApplicationModal({ applicationId, onClose, onChanged }: Re
         <button className="btn ghost" onClick={onClose}>
           Close
         </button>
+        {pending || waiting ? (
+          <button className="btn bg-danger" disabled={busy} onClick={reject}>
+            {showReject ? 'Confirm final rejection' : 'Reject (final)'}
+          </button>
+        ) : null}
         {pending ? (
           <>
-            <button className="btn bg-danger" disabled={busy} onClick={reject}>
-              Reject
+            <button className="btn ghost" disabled={busy} onClick={sendBack}>
+              {showReturn ? (returning.isLoading ? 'Sending…' : 'Confirm: send back') : 'Send back for correction'}
             </button>
             <button className="btn" disabled={busy} onClick={() => void approve()}>
               {approving.isLoading ? 'Approving…' : 'Approve & issue Employer No.'}
@@ -172,7 +223,13 @@ function ApplicationDetails({ application: a }: { application: ApplicationDetail
 }
 
 /** The files the applicant uploaded, each with a View button (shown in the document viewer). */
-function ApplicationDocuments({ application: a }: { application: ApplicationDetail }) {
+function ApplicationDocuments({ application: a, selecting, flags, onToggle, onNote }: {
+  application: ApplicationDetail;
+  selecting: boolean;
+  flags: Record<string, string>;
+  onToggle: (docType: string) => void;
+  onNote: (docType: string, note: string) => void;
+}) {
   const dispatch = useAppDispatch();
   const view = (documentId: number, name: string) => void dispatch(openDocument({ path: adminDocumentUrl(a.id, documentId), name }));
   return (
@@ -190,6 +247,7 @@ function ApplicationDocuments({ application: a }: { application: ApplicationDeta
                 <th className={CELL}>Size</th>
                 <th className={CELL}>Uploaded</th>
                 <th className={CELL}></th>
+                {selecting ? <th className={CELL}>Upload again?</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -198,6 +256,9 @@ function ApplicationDocuments({ application: a }: { application: ApplicationDeta
                   <td className={CELL}>
                     {d.label}
                     {d.required ? <span className="text-danger"> *</span> : null}
+                    {d.reupload_required ? (
+                      <div className="text-[12px] text-danger">Asked to upload again{d.reupload_note ? ': ' + d.reupload_note : ''}</div>
+                    ) : null}
                   </td>
                   <td className={CELL + ' wrap-anywhere'}>{d.file_name || '-'}</td>
                   <td className={CELL + ' whitespace-nowrap'}>{d.size ? formatFileSize(d.size) : '-'}</td>
@@ -211,6 +272,27 @@ function ApplicationDocuments({ application: a }: { application: ApplicationDeta
                       <span className="text-ink-muted">No file</span>
                     )}
                   </td>
+                  {selecting ? (
+                    <td className={CELL}>
+                      {d.has_file ? (
+                        <>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" checked={d.doc_type in flags} onChange={() => onToggle(d.doc_type)} />
+                            Upload again
+                          </label>
+                          {d.doc_type in flags ? (
+                            <input
+                              className="inp mt-1.5 text-[13px]"
+                              placeholder="What is wrong? (shown to the company)"
+                              maxLength={300}
+                              value={flags[d.doc_type]}
+                              onChange={(e) => onNote(d.doc_type, e.target.value)}
+                            />
+                          ) : null}
+                        </>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

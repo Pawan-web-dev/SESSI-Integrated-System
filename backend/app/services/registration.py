@@ -11,7 +11,9 @@ from app.models import (
     ApplicationDocument, ApplicationEvent, Employer, EmployerUser, IndustryClassification, RegistrationApplication, StoredFile,
 )
 from app.models.employer import APPROVED, PENDING, REJECTED
-from app.models.registration import EVENT_DOCS, EVENT_FINAL, EVENT_INSPECT, EVENT_REJECTED, EVENT_SUBMITTED, STAGES
+from app.models.registration import (
+    CORRECTION, EVENT_CORRECTION, EVENT_DOCS, EVENT_FINAL, EVENT_INSPECT, EVENT_REJECTED, EVENT_RESUBMITTED, EVENT_SUBMITTED, MAX_CORRECTIONS, STAGES,
+)
 from app.schemas.registration import OPTIONAL_DOCUMENTS, REQUIRED_DOCUMENTS, RegistrationIn
 from app.services.auth import create_code, use_code
 from app.services.ein import issue_ein, preview_next_ein
@@ -29,6 +31,8 @@ EVENT_LABELS = {
     EVENT_INSPECT: 'Directorate review completed',
     EVENT_FINAL: 'Approved',
     EVENT_REJECTED: 'Rejected',
+    EVENT_CORRECTION: 'Sent back for correction',
+    EVENT_RESUBMITTED: 'Corrections submitted',
 }
 
 
@@ -216,7 +220,15 @@ def application_view(app: RegistrationApplication) -> dict:
         'rejection_reason': app.rejection_reason,
         'stages': _stages(app),
         'events': [{'code': e.code, 'label': EVENT_LABELS.get(e.code, e.code), 'note': e.note, 'at': e.created_at} for e in reversed(app.events)],
+        'correction': _correction_info(app) if app.status == CORRECTION else None,
     }
+
+
+def _correction_info(app: RegistrationApplication) -> dict:
+    reason = next((e.note for e in reversed(app.events) if e.code == EVENT_CORRECTION), '') or ''
+    return {'round': app.correction_round, 'max_rounds': MAX_CORRECTIONS, 'reason': reason,
+            'documents': [{'doc_type': d.doc_type, 'label': DOCUMENT_LABELS.get(d.doc_type, d.doc_type), 'note': d.reupload_note}
+                          for d in app.documents if d.reupload_required]}
 
 
 def application_detail(db: Session, app: RegistrationApplication) -> dict:
@@ -252,7 +264,7 @@ def document_view(d: ApplicationDocument, status: str | None = None) -> dict:
         'id': d.id, 'doc_type': d.doc_type, 'label': DOCUMENT_LABELS.get(d.doc_type, d.doc_type), 'required': d.required,
         'file_name': d.file_name, 'has_file': d.file is not None,
         'content_type': d.file.content_type if d.file else None, 'size': d.file.size if d.file else None,
-        'uploaded_at': d.created_at, 'status': status,
+        'uploaded_at': d.created_at, 'status': status, 'reupload_required': bool(d.reupload_required), 'reupload_note': d.reupload_note,
     }
 
 
@@ -280,7 +292,7 @@ def get_application(db: Session, application_id: int) -> RegistrationApplication
 
 
 def list_applications(db: Session, status: str) -> tuple[dict[str, int], list[RegistrationApplication]]:
-    counts = {s: 0 for s in (PENDING, APPROVED, REJECTED)}
+    counts = {s: 0 for s in (PENDING, CORRECTION, APPROVED, REJECTED)}
     for s, n in db.execute(select(RegistrationApplication.status, func.count()).group_by(RegistrationApplication.status)):
         counts[s] = n
     items = db.scalars(
@@ -292,6 +304,37 @@ def list_applications(db: Session, status: str) -> tuple[dict[str, int], list[Re
 def _require_pending(app: RegistrationApplication) -> None:
     if app.status != PENDING:
         raise ServiceError(f'Application {app.app_no} is already {app.status}.', 409)
+
+
+def return_for_correction(db: Session, app: RegistrationApplication, reason: str, admin: str, documents: list[tuple[str, str]] | None = None) -> None:
+    """Send the application back to the company (same application, same number) with what to fix. Not a rejection."""
+    _require_pending(app)
+    if app.correction_round >= MAX_CORRECTIONS:
+        raise ServiceError(f'This application was already sent back {MAX_CORRECTIONS} times. Approve it or reject it for good.', 409)
+    reason = reason.strip()
+    by_type = {d.doc_type: d for d in app.documents}
+    for d in app.documents:  # flags of an earlier round are gone
+        d.reupload_required, d.reupload_note = False, None
+    flagged: list[str] = []
+    for doc_type, note in documents or []:
+        doc = by_type.get(doc_type)
+        if doc is None:
+            raise ServiceError(f'This application has no {DOCUMENT_LABELS.get(doc_type, doc_type)} document.')
+        doc.reupload_required, doc.reupload_note = True, (note or '').strip() or None
+        flagged.append(DOCUMENT_LABELS.get(doc_type, doc_type) + (f' ({doc.reupload_note})' if doc.reupload_note else ''))
+    app.status = CORRECTION
+    app.correction_round += 1
+    app.events.append(ApplicationEvent(code=EVENT_CORRECTION, note=reason, actor=admin))
+    user = app.employer.users[0]
+    send_message(
+        db, 'Application needs correction',
+        f'ESSI Sindh: Your application {app.app_no} needs a correction. Reason: {reason}.'
+        + (f' Upload again: {"; ".join(flagged)}.' if flagged else '')
+        + ' On the login page open "Track my application" and press "Correct application". It stays the same application.',
+        user.mobile, user.email, app.employer_id,
+    )
+    audit(db, admin, 'registration.returned', 'registration_application', app.app_no, {'reason': reason, 'round': app.correction_round, 'reupload': flagged})
+    db.commit()
 
 
 def post_progress(db: Session, app: RegistrationApplication, stage: int, note: str | None, admin: str) -> None:
@@ -337,7 +380,9 @@ def approve(db: Session, app: RegistrationApplication, admin: str) -> str:
 
 
 def reject(db: Session, app: RegistrationApplication, reason: str, admin: str) -> None:
-    _require_pending(app)
+    """Final rejection: the application is closed. (A fixable problem is sent back with return_for_correction instead.)"""
+    if app.status not in (PENDING, CORRECTION):
+        raise ServiceError(f'Application {app.app_no} is already {app.status}.', 409)
     reason = reason.strip()
     app.status = REJECTED
     app.employer.status = REJECTED
@@ -352,3 +397,125 @@ def reject(db: Session, app: RegistrationApplication, reason: str, admin: str) -
     )
     audit(db, admin, 'registration.rejected', 'registration_application', app.app_no, {'reason': reason})
     db.commit()
+
+
+# ---------------------------------------------------------------- correction (company side)
+def _mask_mobile(mobile: str) -> str:
+    return '*' * max(0, len(mobile) - 4) + mobile[-4:]
+
+
+def _mask_email(email: str) -> str:
+    name, _, domain = email.partition('@')
+    return (name[:1] + '***@' + domain) if domain else '***'
+
+
+def _correction_app(db: Session, app_no: str, cnic: str) -> tuple[RegistrationApplication, EmployerUser]:
+    app = track(db, app_no, cnic)
+    if app.status != CORRECTION:
+        raise ServiceError('This application is not waiting for a correction.', 409)
+    return app, app.employer.users[0]
+
+
+def correction_send_codes(db: Session, app_no: str, cnic: str) -> str:
+    """The one-time codes go to the mobile number and e-mail registered on the application, never to a number typed now."""
+    _, user = _correction_app(db, app_no, cnic)
+    send_contact_codes(db, user.mobile, user.email)
+    return f'Codes sent to {_mask_mobile(user.mobile)} and {_mask_email(user.email)}.'
+
+
+def correction_verify(db: Session, app_no: str, cnic: str, mobile_code: str, email_code: str) -> str:
+    _, user = _correction_app(db, app_no, cnic)
+    return verify_contact(db, user.mobile, user.email, mobile_code, email_code)
+
+
+def _check_correction_token(token_text: str, user: EmployerUser) -> str:
+    token = decode_token(token_text, 'contact')
+    mobile = format_mobile(user.mobile)
+    if not token or token.get('sub') != mobile or token.get('email') != user.email.strip().lower():
+        raise ServiceError('Verify the codes sent to your registered mobile and e-mail first.', 401)
+    return mobile
+
+
+def correction_open(db: Session, app_no: str, cnic: str, contact_token: str) -> dict:
+    app, user = _correction_app(db, app_no, cnic)
+    _check_correction_token(contact_token, user)
+    e = app.employer
+    return {
+        'app_no': app.app_no, 'employer_name': e.name, 'correction': _correction_info(app),
+        'fields': {
+            'employer_name': e.name, 'business_address': e.address, 'secp_no': e.secp_no, 'ntn': e.ntn, 'srb_no': e.srb_no, 'gps': e.gps or '',
+            'contact_person': e.contact_person, 'designation': e.designation or '', 'contact_mobile': e.contact_mobile,
+            'contact_email': e.contact_email, 'office_phone': e.office_phone, 'expected_workers': e.expected_workers or 1,
+            'operations_started': e.operations_started or utcnow().date(),
+        },
+        'documents': [{'doc_type': d.doc_type, 'label': DOCUMENT_LABELS.get(d.doc_type, d.doc_type), 'required': d.required, 'file_name': d.file_name,
+                       'reupload_required': bool(d.reupload_required), 'reupload_note': d.reupload_note} for d in app.documents],
+    }
+
+
+FIELD_LABELS = {
+    'employer_name': 'Company name', 'business_address': 'Business address', 'secp_no': 'SECP no.', 'ntn': 'NTN', 'srb_no': 'SRB no.', 'gps': 'GPS',
+    'contact_person': 'Contact person', 'designation': 'Designation', 'contact_mobile': 'Contact mobile', 'contact_email': 'Contact e-mail',
+    'office_phone': 'Office phone', 'expected_workers': 'Expected workers', 'operations_started': 'Operations started',
+}
+
+
+def correction_submit(db: Session, data) -> RegistrationApplication:
+    """The company sends its corrections: same application, back to pending. Only the listed documents must be uploaded again."""
+    app, user = _correction_app(db, data.app_no, data.cnic)
+    mobile = _check_correction_token(data.contact_token, user)
+    e = app.employer
+    fields = data.fields.model_dump()
+    fields['contact_email'] = str(fields['contact_email']).lower()
+    contact_mobile = format_mobile(fields['contact_mobile'])
+    if not contact_mobile:
+        raise ServiceError('Enter a valid contact mobile number, for example 0300-1234567.')
+    fields['contact_mobile'] = contact_mobile
+    if fields['operations_started'] > utcnow().date():
+        raise ServiceError('The date operations started cannot be in the future.')
+
+    by_type = {d.doc_type: d for d in app.documents}
+    new_files = {k: v.strip() for k, v in data.documents.items() if (v or '').strip()}
+    unknown = set(new_files) - set(DOCUMENT_LABELS)
+    if unknown:
+        raise ServiceError('Unknown document type: ' + ', '.join(sorted(unknown)) + '.')
+    missing = [DOCUMENT_LABELS[k] for k, d in by_type.items() if d.reupload_required and k not in new_files]
+    if missing:
+        raise ServiceError('Please upload again: ' + ', '.join(missing) + '.')
+    files: dict[str, StoredFile] = {}
+    for key, file_id in new_files.items():
+        stored = db.get(StoredFile, file_id)
+        used = stored and db.scalars(select(ApplicationDocument.id).where(ApplicationDocument.file_id == stored.id)).first()
+        if not stored or stored.uploaded_by != mobile or used:
+            raise ServiceError(f'Upload the {DOCUMENT_LABELS[key]} again.')
+        files[key] = stored
+
+    changed = []
+    attr = {'business_address': 'address', 'employer_name': 'name', 'secp_no': 'secp_no', 'ntn': 'ntn', 'srb_no': 'srb_no', 'gps': 'gps'}
+    for key, value in fields.items():
+        name = attr.get(key, key)
+        if getattr(e, name) != value:
+            setattr(e, name, value)
+            changed.append(FIELD_LABELS[key])
+    replaced = []
+    for key, stored in files.items():
+        doc = by_type.get(key)
+        if doc is None:
+            app.documents.append(ApplicationDocument(doc_type=key, file_name=stored.original_name, file_id=stored.id, required=key in REQUIRED_DOCUMENTS))
+        else:
+            doc.file_name, doc.file_id = stored.original_name, stored.id
+        replaced.append(DOCUMENT_LABELS[key])
+    for d in app.documents:
+        d.reupload_required, d.reupload_note = False, None
+
+    app.status, app.stage = PENDING, 1
+    note = ('Details changed: ' + ', '.join(changed) + '. ' if changed else '') + ('Documents replaced: ' + ', '.join(replaced) + '.' if replaced else '')
+    app.events.append(ApplicationEvent(code=EVENT_RESUBMITTED, note=note.strip() or 'Application confirmed again without changes.', actor='applicant'))
+    send_message(
+        db, 'Corrections received',
+        f'ESSI Sindh: Dear {user.full_name}, we received your corrections for application {app.app_no}. It is back under review.',
+        user.mobile, user.email, app.employer_id,
+    )
+    audit(db, f'applicant:{user.cnic}', 'registration.corrected', 'registration_application', app.app_no, {'changed': changed, 'replaced': replaced})
+    db.commit()
+    return app
