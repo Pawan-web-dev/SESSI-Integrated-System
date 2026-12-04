@@ -170,7 +170,7 @@ export function BulkImportPanel({ method, v }: { method: Method; v: ViewProps['v
       </div>
       {method !== 'api' ? (
         <p className="text-[12px] text-ink-soft mt-2 mb-0">
-          <b>Columns (first row of the file):</b> {TEMPLATE_COLUMNS.join(', ')}. Dates as DD/MM/YYYY. Gender: MALE, FEMALE or TRANSGENDER. The employee photo is added later from the employee profile.
+          This is sample template
         </p>
       ) : null}
 
