@@ -12,7 +12,7 @@ import { AuditDocCard } from '@/components/shared/AuditDocCard';
 import type { AdminAudit, AdminAuditDetail, AuditDocType } from '@/services/api/types';
 import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
-  useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
+  useAssessAuditMutation, useExtendAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
 } from '../adminApi';
 import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '../components/ui';
 
@@ -86,6 +86,8 @@ function PopupControl() {
   const [term, setTerm] = useState('');
   const [setPopupYear, yearState] = useSetAuditsPopupMutation();
   const [setPopup, oneState] = useSetAuditPopupMutation();
+  const [extend, extendState] = useExtendAuditMutation();
+  const [newDue, setNewDue] = useState('');
   const { data: all = [] } = useGetAdminAuditsQuery();
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -120,7 +122,17 @@ function PopupControl() {
       setErr(errorMessage(e));
     }
   };
-  const busy = yearState.isLoading || oneState.isLoading;
+  const extendSelected = async () => {
+    if (!chosen.length || !newDue) return;
+    setMsg('');
+    setErr('');
+    const results = await Promise.allSettled(chosen.map((x) => extend({ id: x.id, due_date: newDue }).unwrap()));
+    const ok = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (ok) setMsg(`Due date extended to ${formatDate(newDue)} for ${ok} company audit(s). They were notified.`);
+    if (failed) setErr(`${results.length - ok} not changed: ${errorMessage(failed.reason)}`);
+  };
+  const busy = yearState.isLoading || oneState.isLoading || extendState.isLoading;
 
   return (
     <Panel title="Audit notification">
@@ -175,6 +187,16 @@ function PopupControl() {
             </button>
             <button className={BTN_GHOST} disabled={busy || !chosen.length} onClick={() => void forSelected(false)}>Hide pop-up</button>
             {chosen.length ? <button type="button" className="bg-transparent border-0 p-0 text-ink-muted underline cursor-pointer text-[13px]" onClick={() => setPicked([])}>Clear selection</button> : null}
+          </div>
+          <div className="mt-4 pt-3 border-0 border-t border-solid border-[#e3ece6]">
+            <div className="font-bold text-[13px] text-[#10331d]">Extend due date for the selected companies</div>
+            <div className="mt-2 flex flex-wrap items-end gap-2.5">
+              <label className="flex flex-col gap-1 text-[12px]">New due date
+                <input className={INPUT} type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+              </label>
+              <button className={BTN_GHOST} disabled={busy || !chosen.length || !newDue} onClick={() => void extendSelected()}>Extend date</button>
+            </div>
+            <div className="mt-1 text-[12px] text-ink-muted">Only audits still waiting for documents can be extended. Companies get an SMS and e-mail.</div>
           </div>
         </div>
       </div>
@@ -237,6 +259,8 @@ function AuditBody({ a }: { a: AdminAuditDetail }) {
   const [sendBack, { isLoading: returning }] = useReturnAuditMutation();
   const [settle, { isLoading: settling }] = useSettleAuditMutation();
   const [setPopup, { isLoading: togglingPopup }] = useSetAuditPopupMutation();
+  const [extend, { isLoading: extending }] = useExtendAuditMutation();
+  const [newDue, setNewDue] = useState('');
   const [assessed, setAssessed] = useState(a.assessed_contribution != null ? String(a.assessed_contribution) : String(a.declared_contribution));
   const [remarks, setRemarks] = useState('');
   const [reference, setReference] = useState('');
@@ -267,6 +291,14 @@ function AuditBody({ a }: { a: AdminAuditDetail }) {
         <div className="grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-2">
           <div><span className="text-ink-muted">Employer No.:</span> {a.employer_no}</div>
           <div><span className="text-ink-muted">Documents due:</span> {formatDate(a.due_date)}</div>
+          {a.status === 'Documents Pending' ? (
+            <div className="sm:col-span-2 mt-2 flex flex-wrap items-end gap-2.5">
+              <label className="flex flex-col gap-1 text-[12px]">Extend due date to
+                <input className={INPUT} type="date" min={a.due_date} value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+              </label>
+              <button className={BTN_GHOST} disabled={extending || !newDue} onClick={() => void run(async () => { await extend({ id: a.id, due_date: newDue }).unwrap(); setNewDue(''); })}>Extend date</button>
+            </div>
+          ) : null}
           <div><span className="text-ink-muted">Submitted:</span> {a.submitted_at ? formatDateTime(a.submitted_at) : '-'}</div>
           {a.remarks ? <div className="sm:col-span-2"><span className="text-ink-muted">Remarks:</span> {a.remarks}</div> : null}
         </div>

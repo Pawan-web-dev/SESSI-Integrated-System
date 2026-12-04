@@ -115,3 +115,14 @@ def test_officer_can_hide_and_show_popup(client, admin_headers):
     assert client.post(f'{API}/admin/audits/popup', json={'year': 2026, 'enabled': True}, headers=admin_headers).json() == {'updated': 1}
     assert client.get(f'{API}/employer/audits', headers=h).json()[0]['popup_enabled'] is True
     assert client.post(f'{API}/admin/audits/popup', json={'year': 2025, 'enabled': False}, headers=admin_headers).json() == {'updated': 0}
+
+
+def test_officer_can_extend_due_date(client, admin_headers):
+    h, a = _setup(client, admin_headers)
+    url = f'{API}/admin/audits/{a["id"]}/extend'
+    assert client.post(url, json={'due_date': '2000-01-01'}, headers=admin_headers).status_code == 400  # not later than the current date
+    r = client.post(url, json={'due_date': '2100-06-30'}, headers=admin_headers)
+    assert r.status_code == 200 and r.json()['due_date'] == '2100-06-30'
+    assert client.get(f'{API}/employer/audits', headers=h).json()[0]['due_date'] == '2100-06-30'
+    _submit_all(client, h, a['id'])
+    assert client.post(url, json={'due_date': '2100-12-31'}, headers=admin_headers).status_code == 409  # already submitted

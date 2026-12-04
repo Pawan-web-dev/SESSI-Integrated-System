@@ -89,3 +89,7 @@ class AuditPopupBulkIn(AuditPopupIn):
 
 class AuditPopupBulkOut(BaseModel):
     updated: int
+
+
+class AuditExtendIn(BaseModel):
+    due_date: date = Field(description='New due date for the documents; must be after the current one')

@@ -8,7 +8,7 @@ from app.models import AuditLog, Employer
 from app.models.change_request import PENDING_REVIEW
 from app.schemas.admin import AdminDashboardOut, AdminEmployerDetailOut, AdminEmployerOut, AdminWorkerDetailOut, AdminWorkerListOut
 from app.schemas.audit import (
-    AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditPopupBulkIn, AuditPopupBulkOut, AuditPopupIn,
+    AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditExtendIn, AuditPopupBulkIn, AuditPopupBulkOut, AuditPopupIn,
     AuditReturnIn, AuditSettleIn,
 )
 from app.schemas.common import AdminLoginIn, AuditOut, Message, TokenOut
@@ -201,6 +201,14 @@ def open_audits(body: AuditCreateIn, admin: CurrentAdmin, db: DB):
 def set_popup_for_year(body: AuditPopupBulkIn, admin: CurrentAdmin, db: DB):
     """Show or hide the audit pop-up for every company's audit of a year."""
     return AuditPopupBulkOut(updated=audits.set_popup_for_year(db, body.year, body.enabled, admin_actor(admin)))
+
+
+@router.post('/audits/{audit_id}/extend', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def extend_audit(audit_id: int, body: AuditExtendIn, admin: CurrentAdmin, db: DB):
+    """Extend the due date for the documents (only while they are pending). The company is notified."""
+    a = audits.get_audit(db, audit_id)
+    audits.extend_due_date(db, a, body.due_date, admin_actor(admin))
+    return audits.admin_detail(db, a)
 
 
 @router.post('/audits/{audit_id}/popup', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])

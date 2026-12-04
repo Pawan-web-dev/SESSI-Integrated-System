@@ -236,3 +236,20 @@ def set_popup_for_year(db: Session, year: int, enabled: bool, actor: str) -> int
     audit_log(db, actor, 'audit.popup_shown_all' if enabled else 'audit.popup_hidden_all', 'audit', f'year:{year}', {'updated': len(rows)})
     db.commit()
     return len(rows)
+
+
+# ---------------------------------------------------------------- extend the due date
+def extend_due_date(db: Session, a: Audit, new_due: date, actor: str) -> Audit:
+    """Give the company more time to upload the documents. Only while the documents are still pending."""
+    if a.status != DOCS_PENDING:
+        raise ServiceError('The due date can only be extended while the documents are pending.', 409)
+    if new_due <= a.due_date:
+        raise ServiceError(f'The new date must be after the current due date ({a.due_date:%d-%b-%Y}).')
+    old, a.due_date = a.due_date, new_due
+    user = a.employer.users[0] if a.employer.users else None
+    if user:
+        send_message(db, f'Audit {a.ref}: due date extended', f'ESSI Sindh: The due date for your annual audit {a.year} ({a.ref}) documents is extended '
+                     f'to {new_due:%d-%b-%Y}.', user.mobile, user.email, a.employer_id)
+    audit_log(db, actor, 'audit.extended', 'audit', a.ref, {'from': old.isoformat(), 'to': new_due.isoformat()})
+    db.commit()
+    return a
