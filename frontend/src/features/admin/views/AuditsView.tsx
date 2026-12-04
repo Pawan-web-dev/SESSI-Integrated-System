@@ -14,7 +14,7 @@ import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
   useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
 } from '../adminApi';
-import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '../components/ui';
+import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, SearchableSelect, TABLE, TD, TH } from '../components/ui';
 
 const INPUT = 'min-h-[42px] px-3 border border-solid border-essi-input rounded-lg text-[14px] bg-white box-border';
 const STATUSES = ['Documents Pending', 'Under Review', 'Payment Due', 'Compliant', 'Settled'] as const;
@@ -79,34 +79,72 @@ function PopupPill({ on }: { on: boolean }) {
   );
 }
 
-/** Show or hide the audit pop-up on every company's dashboard for one audit year. */
+/** Audit notification: show / hide the audit pop-up on every company's dashboard (one audit year), or send it to one company. */
 function PopupControl() {
   const [year, setYear] = useState(() => String(new Date().getFullYear() - 1));
-  const [setPopup, { isLoading }] = useSetAuditsPopupMutation();
+  const [companyId, setCompanyId] = useState('');
+  const [setPopupYear, yearState] = useSetAuditsPopupMutation();
+  const [setPopup, oneState] = useSetAuditPopupMutation();
+  const { data: all = [] } = useGetAdminAuditsQuery();
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const run = async (enabled: boolean) => {
+
+  const yearAudits = all.filter((x) => String(x.year) === year);
+  const options: [string, string][] = [['', '— Select a company —'], ...yearAudits.map((x) => [String(x.id), `${x.employer_name} (${x.employer_no})`] as [string, string])];
+  const chosen = yearAudits.find((x) => String(x.id) === companyId);
+
+  const forAll = async (enabled: boolean) => {
     setMsg('');
     setErr('');
     try {
-      const r = await setPopup({ year: Number(year), enabled }).unwrap();
-      setMsg(r.updated ? `Pop-up ${enabled ? 'turned on' : 'turned off'} for ${r.updated} company audit(s) of ${year}.` : `Nothing to change: all ${year} audits already have the pop-up ${enabled ? 'on' : 'off'}.`);
+      const r = await setPopupYear({ year: Number(year), enabled }).unwrap();
+      setMsg(r.updated ? `Pop-up turned ${enabled ? 'on' : 'off'} for ${r.updated} company audit(s) of ${year}.` : `Nothing to change: all ${year} audits already have the pop-up ${enabled ? 'on' : 'off'}.`);
     } catch (e) {
       setErr(errorMessage(e));
     }
   };
+  const forOne = async (enabled: boolean) => {
+    if (!chosen) return;
+    setMsg('');
+    setErr('');
+    try {
+      await setPopup({ id: chosen.id, enabled }).unwrap();
+      setMsg(enabled ? `Pop-up sent to ${chosen.employer_name}. It appears on their dashboard now.` : `Pop-up hidden for ${chosen.employer_name}.`);
+    } catch (e) {
+      setErr(errorMessage(e));
+    }
+  };
+  const busy = yearState.isLoading || oneState.isLoading;
+
   return (
-    <Panel title="Company pop-up">
+    <Panel title="Audit notification">
       <p className="mt-0 mb-3 text-[13px] text-ink-muted">
-        Turn the audit pop-up off or on in every company's dashboard. Companies can still open <b>Annual Audit</b> in their menu, upload documents and pay. You can also
-        control a single company from its audit.
+        Control the audit pop-up in company dashboards. Companies can still open <b>Annual Audit</b> in their menu, upload documents and pay while the pop-up is hidden.
       </p>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-[13px]">Audit year
-          <input className={INPUT + ' w-[110px]'} type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} />
-        </label>
-        <button className={BTN_GHOST} disabled={isLoading || !year} onClick={() => void run(false)}>Hide pop-up for all companies</button>
-        <button className={BTN} disabled={isLoading || !year} onClick={() => void run(true)}>Show pop-up for all companies</button>
+      <label className="flex flex-col gap-1 text-[13px] w-[110px]">Audit year
+        <input className={INPUT} type="number" min={2000} max={2100} value={year} onChange={(e) => { setYear(e.target.value); setCompanyId(''); }} />
+      </label>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
+          <div className="font-bold text-[14px] text-[#10331d]">All companies</div>
+          <p className="mt-1 mb-3 text-[12px] text-ink-muted">Applies to every company's {year} audit.</p>
+          <div className="flex flex-wrap gap-2.5">
+            <button className={BTN_GHOST} disabled={busy || !year} onClick={() => void forAll(false)}>Hide pop-up for all companies</button>
+            <button className={BTN} disabled={busy || !year} onClick={() => void forAll(true)}>Show pop-up for all companies</button>
+          </div>
+        </div>
+        <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
+          <div className="font-bold text-[14px] text-[#10331d]">One company</div>
+          <p className="mt-1 mb-3 text-[12px] text-ink-muted">Pick a company that has a {year} audit and send or hide its pop-up.</p>
+          <SearchableSelect label="Company" value={companyId} onChange={setCompanyId} options={options} placeholder="Search company…" />
+          {chosen ? <div className="mt-2 text-[13px] flex flex-wrap items-center gap-2">{chosen.ref} · <Badge status={chosen.status} /> · Pop-up <PopupPill on={chosen.popup_enabled} /></div> : null}
+          {!yearAudits.length ? <div className="mt-2 text-[12px] text-ink-muted">No company has a {year} audit yet. Open the audit first.</div> : null}
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            <button className={BTN} disabled={busy || !chosen} onClick={() => void forOne(true)}>Send pop-up to this company</button>
+            <button className={BTN_GHOST} disabled={busy || !chosen} onClick={() => void forOne(false)}>Hide pop-up</button>
+          </div>
+        </div>
       </div>
       <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
     </Panel>
