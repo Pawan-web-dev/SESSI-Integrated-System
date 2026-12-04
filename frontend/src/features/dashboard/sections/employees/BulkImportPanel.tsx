@@ -159,7 +159,7 @@ export function BulkImportPanel({ method, v }: { method: Method; v: ViewProps['v
           <div className="flex flex-col gap-2.5">
             <button type="button" className={BTN} onClick={() => void downloadTemplate()}>
               <Svg d={ICONS.download} />
-              Download Sample Template
+              Download Template
             </button>
             <button type="button" className={BTN} onClick={loadSample}>
               <Svg d={ICONS.check} />
