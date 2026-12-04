@@ -159,7 +159,7 @@ export function BulkImportPanel({ method, v }: { method: Method; v: ViewProps['v
           <div className="flex flex-col gap-2.5">
             <button type="button" className={BTN} onClick={() => void downloadTemplate()}>
               <Svg d={ICONS.download} />
-              Download Sample Template
+              Download Template
             </button>
             <button type="button" className={BTN} onClick={loadSample}>
               <Svg d={ICONS.check} />
@@ -168,11 +168,6 @@ export function BulkImportPanel({ method, v }: { method: Method; v: ViewProps['v
           </div>
         ) : null}
       </div>
-      {method !== 'api' ? (
-        <p className="text-[12px] text-ink-soft mt-2 mb-0">
-          <b>Columns (first row of the file):</b> {TEMPLATE_COLUMNS.join(', ')}. Dates as DD/MM/YYYY. Gender: MALE, FEMALE or TRANSGENDER. The employee photo is added later from the employee profile.
-        </p>
-      ) : null}
 
       {error ? (
         <div role="alert" className="mt-3 text-danger text-[14px] bg-danger-bg border border-solid border-[#f3b9b3] rounded-lg py-2.5 px-3.5">

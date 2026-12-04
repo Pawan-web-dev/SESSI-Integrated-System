@@ -22,6 +22,7 @@ from app.services.files import save_file
 from app.services.formatting import format_cnic, format_mobile
 from app.services.master_data import directorate_for_district, division_of_district
 from app.services.notify import audit, send_message
+from app.services.scope import ALL, Scope
 
 settings = get_settings()
 
@@ -284,20 +285,23 @@ def track(db: Session, app_no: str, cnic: str) -> RegistrationApplication:
 
 
 # ---------------------------------------------------------------- ESSI review
-def get_application(db: Session, application_id: int) -> RegistrationApplication:
+def get_application(db: Session, application_id: int, scope: Scope = ALL) -> RegistrationApplication:
     app = db.get(RegistrationApplication, application_id)
-    if not app:
+    if not app or not scope.allows(app.employer):
         raise NotFound('Application not found.')
     return app
 
 
-def list_applications(db: Session, status: str) -> tuple[dict[str, int], list[RegistrationApplication]]:
+def list_applications(db: Session, status: str, scope: Scope = ALL) -> tuple[dict[str, int], list[RegistrationApplication]]:
+    """Counts per status and the applications of one status, for the establishments in scope."""
+    def mine(stmt):
+        return scope.employers(stmt.join(Employer, Employer.id == RegistrationApplication.employer_id)) if scope.limited else stmt
+
     counts = {s: 0 for s in (PENDING, CORRECTION, APPROVED, REJECTED)}
-    for s, n in db.execute(select(RegistrationApplication.status, func.count()).group_by(RegistrationApplication.status)):
+    for s, n in db.execute(mine(select(RegistrationApplication.status, func.count())).group_by(RegistrationApplication.status)):
         counts[s] = n
-    items = db.scalars(
-        select(RegistrationApplication).where(RegistrationApplication.status == status).order_by(RegistrationApplication.submitted_at.desc())
-    ).all()
+    items = db.scalars(mine(select(RegistrationApplication)).where(RegistrationApplication.status == status)
+                       .order_by(RegistrationApplication.submitted_at.desc())).all()
     return counts, list(items)
 
 

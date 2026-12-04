@@ -46,9 +46,9 @@ export const TEMPLATE_COLUMNS = ['Full Name', 'Father’s Name', 'Gender', 'CNIC
 
 /** Demo employees used by "Try with sample data" and the downloadable templates (same order as TEMPLATE_COLUMNS). */
 export const SAMPLE_ROWS: string[][] = [
-  ['Zainab Ahmed', 'Ahmed Khan', 'FEMALE', '42101-5550001-1', '14/06/1992', '0300-5550001', 'Accounts Clerk', 'Skilled', 'Permanent', 'Monthly', 'Monthly', '01/03/2024', '45000', 'Karachi', 'House 12, Gulshan-e-Iqbal', 'House 12, Gulshan-e-Iqbal', 'Habib Bank Limited', 'Gulshan Branch', 'PK36SCBL0000001123456702'],
-  ['Hamza Siddiqui', 'Siddique Ali', 'MALE', '42201-5550002-3', '02/11/1989', '0321-5550002', 'Machine Operator', 'Semi-Skilled', 'Contractual', 'Monthly', 'Monthly', '15/04/2024', '38000', 'Hyderabad', 'Flat 4, Latifabad', 'Village Naseem, Tando Jam', 'Meezan Bank', 'Latifabad Branch', 'PK36SCBL0000001123456702'],
-  ['Naeem Baloch', 'Gul Baloch', 'MALE', '42301-5550003-5', '23/01/1995', '0333-5550003', 'Helper', 'Unskilled', 'Daily Wages', 'Daily', 'Daily', '10/05/2024', '37000', 'Karachi', 'Plot 7, Korangi', 'Plot 7, Korangi', 'United Bank Limited', 'Korangi Branch', 'PK36SCBL0000001123456702'],
+  ['Zainab Ahmed', 'Ahmed Khan', 'FEMALE', '42101-5550001-1', '14/06/1992', '+923005550001', 'Accounts Clerk', 'Skilled', 'Permanent', 'Monthly', 'Monthly', '01/03/2024', '45000', 'Karachi', 'House 12, Gulshan-e-Iqbal', 'House 12, Gulshan-e-Iqbal', 'Habib Bank Limited', 'Gulshan Branch', 'PK36SCBL0000001123456702'],
+  ['Hamza Siddiqui', 'Siddique Ali', 'MALE', '42201-5550002-3', '02/11/1989', '+923215550002', 'Machine Operator', 'Semi-Skilled', 'Contractual', 'Monthly', 'Monthly', '15/04/2024', '38000', 'Hyderabad', 'Flat 4, Latifabad', 'Village Naseem, Tando Jam', 'Meezan Bank', 'Latifabad Branch', 'PK36SCBL0000001123456702'],
+  ['Naeem Baloch', 'Gul Baloch', 'MALE', '42301-5550003-5', '23/01/1995', '+923335550003', 'Helper', 'Unskilled', 'Daily Wages', 'Daily', 'Daily', '10/05/2024', '37000', 'Karachi', 'Plot 7, Korangi', 'Plot 7, Korangi', 'United Bank Limited', 'Korangi Branch', 'PK36SCBL0000001123456702'],
 ];
 
 export function sampleCsv(): string {

@@ -2,20 +2,37 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 
 
 class AdminUser(TimestampMixin, Base):
+    """A staff account of any portal. `role` decides the portal (app/core/roles.py); `directorate_code` limits a Directorate's staff."""
+
     __tablename__ = 'admin_users'
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(60), unique=True)
     full_name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(100))
-    role: Mapped[str] = mapped_column(String(20), default='officer')  # officer | admin
+    role: Mapped[str] = mapped_column(String(20), default='officer')  # super_admin | admin | officer | directorate
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # directorate staff only: the Directorate whose establishments this account may see
+    directorate_code: Mapped[str | None] = mapped_column(ForeignKey('directorates.code'), index=True)
+    # where the "forgot password" code is sent
+    email: Mapped[str | None] = mapped_column(String(160), unique=True)
+    mobile: Mapped[str | None] = mapped_column(String(20))
+    # set when the super admin creates the account or resets its password: the person must choose their own password first
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
+    # sign-in protection: too many wrong passwords lock the account for a short time
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # a token issued before this moment is refused: a changed or reset password signs the account out everywhere
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    directorate = relationship('Directorate')
 
 
 class OutboxMessage(TimestampMixin, Base):

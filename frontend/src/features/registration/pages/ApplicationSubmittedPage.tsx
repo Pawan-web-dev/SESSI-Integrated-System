@@ -123,7 +123,7 @@ export function ApplicationSubmittedPage() {
   const { data: application, error, isLoading } = useTrackApplicationQuery(last ?? { app_no: '', cnic: '' }, { skip: !last, pollingInterval: REFRESH_MS });
 
   useEffect(() => {
-    document.title = 'Application Submitted Successfully! | ESSI Sindh';
+    document.title = 'Application Submitted Successfully! | SESSI Sindh';
   }, []);
 
   if (!last) return <Navigate to={ROUTES.login} replace />;
@@ -182,8 +182,8 @@ export function ApplicationSubmittedPage() {
               : rejected
                 ? `Your application was not approved. Reason: ${application.rejection_reason || '-'}. Please register again with corrected details.`
                 : correction
-                  ? `ESSI asked for a correction: ${application.correction?.reason || '-'}. It is still the same application; press Correct application and change only what was asked.`
-                  : 'Your registration application has been submitted and is currently under review by ESSI Sindh. You will be notified by SMS and e-mail once it is approved.'}
+                  ? `SESSI asked for a correction: ${application.correction?.reason || '-'}. It is still the same application; press Correct application and change only what was asked.`
+                  : 'Your registration application has been submitted and is currently under review by SESSI Sindh. You will be notified by SMS and e-mail once it is approved.'}
           </p>
 
           {/* Application Reference & Submission Date Container */}

@@ -256,9 +256,15 @@ export function RegistrationWizard({ industries, directorates, nav, onSubmitted 
   /** Auto-format CNIC as 00000-0000000-0 while typing (digits only). */
   out.v_ac = f.ac ?? '';
   out.h_ac = (e: Any) => setF('ac', formatCnic(e.target.value));
-  /** Auto-format mobile as +92 followed by exactly 11 digits. */
+  /** Auto-format mobile number while typing as +92 followed by exactly 10 digits. */
   out.v_am = f.am ?? '';
   out.h_am = (e: Any) => setF('am', formatMobile(e.target.value));
+  /** Contact mobile: auto-format as +92 + 10 digits. */
+  out.v_pm = f.pm ?? '';
+  out.h_pm = (e: Any) => setF('pm', formatMobile(e.target.value));
+  /** Office phone formatting: digits only. */
+  out.v_ph = f.ph ?? '';
+  out.h_ph = (e: Any) => setF('ph', e.target.value.replace(/\D/g, ''));
   out.v_div = division;
   out.cnicTaken = takenMessage(taken.cnic, false);
   out.emailTaken = takenMessage(false, taken.email);

@@ -1,4 +1,6 @@
-"""Admin panel read models: dashboard figures, registered establishments, and every establishment's workers."""
+"""Admin panel read models: dashboard figures, registered establishments, and their workers.
+
+Every function takes a `scope` (app/services/scope.py): a Directorate's staff only ever see the establishments of their Directorate."""
 from datetime import date
 
 from sqlalchemy import func, or_, select
@@ -7,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Challan, ChangeRequest, Contribution, Employee, EmployeeDependent, Employer, RegistrationApplication, Worker
 from app.models.change_request import PENDING_REVIEW
 from app.services.errors import NotFound
+from app.services.scope import ALL, Scope
 from app.services.worker_no import format_worker_no, parse_any
 
 
@@ -15,54 +18,66 @@ def _month_start(d: date, back: int = 0) -> date:
     return date(d.year + m // 12, m % 12 + 1, 1)
 
 
-def dashboard(db: Session) -> dict:
+def dashboard(db: Session, scope: Scope = ALL) -> dict:
     today = date.today()
     count = lambda stmt: db.scalar(stmt) or 0  # noqa: E731
+    eids = scope.employer_ids()
+
+    def mine(stmt, column):
+        """Keep only the rows of the establishments in scope (`column` holds an establishment id)."""
+        return stmt if eids is None else stmt.where(column.in_(eids))
 
     employers = {s: 0 for s in ('approved', 'pending', 'rejected', 'closed')}
-    for s, n in db.execute(select(Employer.status, func.count()).group_by(Employer.status)):
+    for s, n in db.execute(scope.employers(select(Employer.status, func.count())).group_by(Employer.status)):
         employers[s] = n
     employees = {s: 0 for s in ('Active', 'Inactive', 'Separated')}
-    for s, n in db.execute(select(Employee.status, func.count()).group_by(Employee.status)):
+    for s, n in db.execute(mine(select(Employee.status, func.count()), Employee.employer_id).group_by(Employee.status)):
         employees[s] = n
     by_type = [{'label': t, 'value': n} for t, n in db.execute(
-        select(Employee.employment_type, func.count()).where(Employee.status == 'Active').group_by(Employee.employment_type).order_by(func.count().desc()))]
-    by_gender = [{'label': g, 'value': n} for g, n in db.execute(select(Employee.gender, func.count()).group_by(Employee.gender).order_by(func.count().desc()))]
+        mine(select(Employee.employment_type, func.count()).where(Employee.status == 'Active'), Employee.employer_id)
+        .group_by(Employee.employment_type).order_by(func.count().desc()))]
+    by_gender = [{'label': g, 'value': n} for g, n in db.execute(
+        mine(select(Employee.gender, func.count()), Employee.employer_id).group_by(Employee.gender).order_by(func.count().desc()))]
 
     # registrations and new employees in each of the last 6 months
     first = _month_start(today, 5)
     months = [_month_start(today, k) for k in range(5, -1, -1)]
     regs = dict.fromkeys(months, 0)
-    for (submitted,) in db.execute(select(RegistrationApplication.submitted_at).where(RegistrationApplication.submitted_at >= first)):
+    for (submitted,) in db.execute(mine(select(RegistrationApplication.submitted_at).where(RegistrationApplication.submitted_at >= first),
+                                        RegistrationApplication.employer_id)):
         key = date(submitted.year, submitted.month, 1)
         if key in regs:
             regs[key] += 1
     joined = dict.fromkeys(months, 0)
-    for (created,) in db.execute(select(Employee.created_at).where(Employee.created_at >= first)):
+    for (created,) in db.execute(mine(select(Employee.created_at).where(Employee.created_at >= first), Employee.employer_id)):
         key = date(created.year, created.month, 1)
         if key in joined:
             joined[key] += 1
     trend = [{'month': m.strftime('%b %Y'), 'registrations': regs[m], 'employees': joined[m]} for m in months]
 
-    top = db.execute(
+    top = db.execute(scope.employers(
         select(Employer.id, Employer.name, Employer.ein, func.count(Employee.id).label('n'))
         .join(Employee, Employee.employer_id == Employer.id).where(Employee.status == 'Active')
         .group_by(Employer.id, Employer.name, Employer.ein).order_by(func.count(Employee.id).desc()).limit(5)
-    ).all()
+    )).all()
 
     this_month = _month_start(today)
+    dependents = select(func.count()).select_from(EmployeeDependent)
+    if eids is not None:
+        dependents = dependents.where(EmployeeDependent.employee_id.in_(select(Employee.id).where(Employee.employer_id.in_(eids))))
     return {
         'employers': employers,
         'employers_total': sum(employers.values()),
-        'pending_applications': count(select(func.count()).select_from(RegistrationApplication).where(RegistrationApplication.status == 'pending')),
+        'pending_applications': count(mine(select(func.count()).select_from(RegistrationApplication).where(RegistrationApplication.status == 'pending'),
+                                           RegistrationApplication.employer_id)),
         'employees': employees,
         'employees_total': sum(employees.values()),
-        'dependents_total': count(select(func.count()).select_from(EmployeeDependent)),
-        'pending_change_requests': count(select(func.count()).select_from(ChangeRequest).where(ChangeRequest.status == PENDING_REVIEW)),
-        'contributions_this_month': count(select(func.count()).select_from(Contribution).where(Contribution.month == this_month)),
-        'collected_total': count(select(func.sum(Challan.total_paid)).where(Challan.status == 'paid')),
-        'outstanding_total': count(select(func.sum(Challan.amount + Challan.service_charges)).where(Challan.status == 'unpaid')),
-        'unpaid_challans': count(select(func.count()).select_from(Challan).where(Challan.status == 'unpaid')),
+        'dependents_total': count(dependents),
+        'pending_change_requests': count(mine(select(func.count()).select_from(ChangeRequest).where(ChangeRequest.status == PENDING_REVIEW), ChangeRequest.employer_id)),
+        'contributions_this_month': count(mine(select(func.count()).select_from(Contribution).where(Contribution.month == this_month), Contribution.employer_id)),
+        'collected_total': count(mine(select(func.sum(Challan.total_paid)).where(Challan.status == 'paid'), Challan.employer_id)),
+        'outstanding_total': count(mine(select(func.sum(Challan.amount + Challan.service_charges)).where(Challan.status == 'unpaid'), Challan.employer_id)),
+        'unpaid_challans': count(mine(select(func.count()).select_from(Challan).where(Challan.status == 'unpaid'), Challan.employer_id)),
         'employees_by_type': by_type,
         'employees_by_gender': by_gender,
         'trend': trend,
@@ -91,8 +106,8 @@ def _employer_row(e: Employer, total: dict[int, int], active: dict[int, int]) ->
     }
 
 
-def list_employers(db: Session, q: str = '', status: str | None = None) -> list[dict]:
-    stmt = select(Employer).options(selectinload(Employer.industry)).order_by(Employer.id.desc())
+def list_employers(db: Session, q: str = '', status: str | None = None, scope: Scope = ALL) -> list[dict]:
+    stmt = scope.employers(select(Employer)).options(selectinload(Employer.industry)).order_by(Employer.id.desc())
     if status:
         stmt = stmt.where(Employer.status == status)
     if q.strip():
@@ -103,16 +118,14 @@ def list_employers(db: Session, q: str = '', status: str | None = None) -> list[
     return [_employer_row(e, total, active) for e in items]
 
 
-def employer_detail(db: Session, employer_id: int) -> dict:
-    e = db.get(Employer, employer_id)
-    if not e:
-        raise NotFound('Establishment not found.')
+def employer_detail(db: Session, employer_id: int, scope: Scope = ALL) -> dict:
+    e = scope.require(db.get(Employer, employer_id))
     total, active = _counts(db, [e.id])
     row = _employer_row(e, total, active)
     row.update({
         'address': e.address, 'directorate': e.directorate.name if e.directorate else '', 'secp_no': e.secp_no, 'ntn': e.ntn, 'srb_no': e.srb_no,
         'designation': e.designation, 'office_phone': e.office_phone,
-        'employees_list': list_workers(db, employer_id=e.id, limit=1000)['items'],
+        'employees_list': list_workers(db, employer_id=e.id, limit=1000, scope=scope)['items'],
     })
     return row
 
@@ -125,8 +138,9 @@ def _worker_row(emp: Employee, employer: Employer, dependents: int) -> dict:
     }
 
 
-def list_workers(db: Session, q: str = '', employer_id: int | None = None, status: str | None = None, offset: int = 0, limit: int = 50) -> dict:
-    stmt = select(Employee, Employer).join(Employer, Employer.id == Employee.employer_id).outerjoin(Worker, Worker.id == Employee.worker_id)
+def list_workers(db: Session, q: str = '', employer_id: int | None = None, status: str | None = None, offset: int = 0, limit: int = 50,
+                 scope: Scope = ALL) -> dict:
+    stmt = scope.employers(select(Employee, Employer).join(Employer, Employer.id == Employee.employer_id).outerjoin(Worker, Worker.id == Employee.worker_id))
     if employer_id:
         stmt = stmt.where(Employee.employer_id == employer_id)
     if status:
@@ -151,9 +165,9 @@ def list_workers(db: Session, q: str = '', employer_id: int | None = None, statu
     return {'total': total, 'items': [_worker_row(emp, er, deps.get(emp.id, 0)) for emp, er in rows]}
 
 
-def get_worker(db: Session, employee_id: int) -> Employee:
+def get_worker(db: Session, employee_id: int, scope: Scope = ALL) -> Employee:
     emp = db.get(Employee, employee_id)
-    if not emp:
+    if not emp or not scope.allows(db.get(Employer, emp.employer_id)):
         raise NotFound('Employee not found.')
     return emp
 
@@ -171,8 +185,8 @@ def worker_detail(db: Session, emp: Employee) -> dict:
     return row
 
 
-def get_dependent(db: Session, dependent_id: int) -> EmployeeDependent:
+def get_dependent(db: Session, dependent_id: int, scope: Scope = ALL) -> EmployeeDependent:
     row = db.get(EmployeeDependent, dependent_id)
-    if not row:
+    if not row or not scope.allows(db.get(Employer, row.employee.employer_id)):
         raise NotFound('Dependent not found.')
     return row

@@ -2,7 +2,7 @@
 import { baseApi } from '@/services/api/baseApi';
 import type {
   AdminAudit, AdminAuditDetail, AdminDashboard, AdminEmployer, AdminEmployerDetail, AdminWorker, AdminWorkerDetail, ApplicationDetail, ApplicationList, ApplicationStatus,
-  ChangeRequest, Dependent, DependentInput, Eligibility, Message, PartnerKey, PartnerKeyCreated, PartnerKind, TokenResponse,
+  AdminProfile, AuditTrailEntry, ChangeRequest, Dependent, DependentInput, Eligibility, Message, PartnerKey, PartnerKeyCreated, PartnerKind, TokenResponse,
 } from '@/services/api/types';
 
 export interface WorkerQuery {
@@ -19,6 +19,30 @@ export const adminApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     adminLogin: build.mutation<TokenResponse, { username: string; password: string }>({
       query: (body) => ({ url: '/admin/login', method: 'POST', body }),
+    }),
+    /** The signed-in staff member chooses their own password (also ends the "must change" state of a new or reset account). */
+    changeAdminPassword: build.mutation<TokenResponse, { current_password: string; new_password: string }>({
+      query: (body) => ({ url: '/admin/change-password', method: 'POST', body }),
+    }),
+    getAdminProfile: build.query<AdminProfile, void>({
+      query: () => '/admin/profile',
+      providesTags: ['StaffProfile'],
+    }),
+    /** Own name, e-mail (where reset codes go) and mobile number; the current password confirms it. */
+    updateAdminProfile: build.mutation<AdminProfile, { current_password: string; full_name?: string; email?: string; mobile?: string }>({
+      query: (body) => ({ url: '/admin/profile', method: 'PUT', body }),
+      invalidatesTags: ['StaffProfile'],
+    }),
+    /** Forgot password (signed out): a code goes to the e-mail / mobile on the account. */
+    requestAdminPasswordReset: build.mutation<Message, { username: string }>({
+      query: (body) => ({ url: '/admin/password-reset/request', method: 'POST', body }),
+    }),
+    confirmAdminPasswordReset: build.mutation<Message, { username: string; code: string; new_password: string }>({
+      query: (body) => ({ url: '/admin/password-reset/confirm', method: 'POST', body }),
+    }),
+    getAuditTrail: build.query<AuditTrailEntry[], { ein?: string; limit?: number }>({
+      query: ({ ein, limit = 200 }) => ({ url: '/admin/audit', params: { limit, ...(ein ? { ein } : {}) } }),
+      providesTags: ['AuditTrail'],
     }),
     getAdminDashboard: build.query<AdminDashboard, void>({
       query: () => '/admin/dashboard',
@@ -151,7 +175,7 @@ export const adminApi = baseApi.injectEndpoints({
 export const {
   useGetAdminDashboardQuery, useGetAdminEmployersQuery, useGetAdminEmployerQuery, useGetAdminWorkersQuery, useGetAdminWorkerQuery,
   useAddDependentMutation, useUpdateDependentMutation, useDeleteDependentMutation,
-  useAdminLoginMutation, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation, useReturnApplicationMutation,
+  useAdminLoginMutation, useChangeAdminPasswordMutation, useGetAdminProfileQuery, useUpdateAdminProfileMutation, useRequestAdminPasswordResetMutation, useConfirmAdminPasswordResetMutation, useGetAuditTrailQuery, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation, useReturnApplicationMutation,
   useRejectApplicationMutation, useGetChangeRequestsForReviewQuery, useDecideChangeRequestMutation,
   useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation, useExtendAuditMutation, useExtendAuditsMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation,
   useGetPartnerKeysQuery, useCreatePartnerKeyMutation, useRevokePartnerKeyMutation, useDeletePartnerKeyMutation, useCheckEligibilityMutation,

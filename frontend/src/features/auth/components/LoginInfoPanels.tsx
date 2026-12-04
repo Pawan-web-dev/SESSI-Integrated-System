@@ -5,16 +5,16 @@ export function LoginInfoPanels() {
       <div className="panel">
         <h3>Before you log in</h3>
         <ul>
-          <li>Use the Employer No. issued by ESSI at registration (or your CNIC, e-mail or mobile number).</li>
+          <li>Use the Employer No. issued by SESSI at registration (or your CNIC, e-mail or mobile number).</li>
           <li>Enter the security code exactly as shown (not case sensitive).</li>
           <li>After 5 wrong attempts the login is locked for 1 minute.</li>
-          <li>ESSI never asks for your password by phone or email.</li>
+          <li>SESSI never asks for your password by phone or email.</li>
         </ul>
       </div>
       <div className="panel">
         <h3>Registered but not approved yet?</h3>
         <ul>
-          <li>You can log in once ESSI approves your registration and issues your Employer No.</li>
+          <li>You can log in once SESSI approves your registration and issues your Employer No.</li>
           <li>Use “Track my application” with your Application No. and CNIC to see the progress.</li>
         </ul>
       </div>

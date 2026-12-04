@@ -14,7 +14,7 @@ export function SecureNotice() {
           </b>
           <br />
           <span className="text-ink-muted">
-            {"Your data is safe with ESSI"}
+            {"Your data is safe with SESSI"}
           </span>
         </div>
       </div>

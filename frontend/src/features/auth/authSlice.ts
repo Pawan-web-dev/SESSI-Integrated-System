@@ -9,10 +9,16 @@ export interface EmployerSession {
   name: string;
   employerNo: string;
 }
+/** A signed-in staff member (any portal). `role` decides which portal they work in: see features/portal/roles.ts */
 export interface AdminSession {
   token: string;
   name: string;
   role: string;
+  /** Directorate staff only */
+  directorateCode?: string | null;
+  directorateName?: string | null;
+  /** a new or reset account must choose its own password before using the portal */
+  mustChangePassword?: boolean;
 }
 export interface AuthState {
   employer: EmployerSession | null;
@@ -59,11 +65,17 @@ const authSlice = createSlice({
     adminSignedOut(state) {
       state.admin = null;
     },
+    /** the password was changed: every other session is signed out, this one continues with the fresh token */
+    adminPasswordChanged(state, action: PayloadAction<string>) {
+      if (!state.admin) return;
+      state.admin.token = action.payload;
+      state.admin.mustChangePassword = false;
+    },
     setFlash(state, action: PayloadAction<string>) {
       state.flash = action.payload;
     },
   },
 });
 
-export const { employerSignedIn, employerSignedOut, adminSignedIn, adminSignedOut, setFlash } = authSlice.actions;
+export const { employerSignedIn, employerSignedOut, adminSignedIn, adminSignedOut, adminPasswordChanged, setFlash } = authSlice.actions;
 export default authSlice.reducer;

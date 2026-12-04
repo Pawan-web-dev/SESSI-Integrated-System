@@ -19,7 +19,7 @@ def _hash(key: str) -> str:
 
 
 def _only_admins(admin: AdminUser) -> None:
-    if admin.role != 'admin':
+    if admin.role not in ('admin', 'super_admin'):
         raise ServiceError('Only an ESSI administrator can issue or revoke partner keys.', 403)
 
 

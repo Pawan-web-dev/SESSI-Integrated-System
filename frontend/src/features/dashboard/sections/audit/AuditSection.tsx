@@ -10,7 +10,7 @@ export function AuditSection(_props: ViewProps) {
     <div className="mt-4">
       <div className="bg-essi-green text-white py-2.5 px-5 rounded-lg text-[16px] font-semibold">ANNUAL AUDIT</div>
       <div className="mt-3.5 bg-[#eef6fb] border border-solid border-[#b9d3f0] rounded-lg py-3 px-4 text-[14px] text-[#0b3d91]">
-        Upload the FBR report, bank statement, attendance of workers and SECP certificate when ESSI opens your annual audit. If your contribution
+        Upload the FBR report, bank statement, attendance of workers and SECP certificate when SESSI opens your annual audit. If your contribution
         payments are correct nothing more is due; if not, the shortfall plus a penalty must be paid.
       </div>
       {isLoading ? <p className="text-ink-muted">Loading…</p> : null}

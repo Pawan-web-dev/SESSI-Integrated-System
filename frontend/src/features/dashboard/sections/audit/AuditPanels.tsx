@@ -67,12 +67,12 @@ export function UploadDocuments({ audit, onClose }: { audit: Audit; onClose?: ()
     <>
       <Heading audit={audit} title="Annual audit – upload your documents" />
       <p className="mt-3 mb-4 text-ink-soft">
-        ESSI Sindh has opened the annual audit for {audit.year}. Upload all four documents by <b>{formatDate(audit.due_date)}</b>. We compare your
+        SESSI Sindh has opened the annual audit for {audit.year}. Upload all four documents by <b>{formatDate(audit.due_date)}</b>. We compare your
         records with the contributions you paid; if the payments are correct nothing more is due, otherwise the shortfall plus a penalty is charged.
       </p>
       {audit.remarks ? (
         <div className="mb-4 rounded-lg border border-solid border-[#f0c36d] bg-[#fff8e6] p-3 text-[#6b4500]">
-          <b>ESSI sent this audit back:</b> {audit.remarks}
+          <b>SESSI sent this audit back:</b> {audit.remarks}
         </div>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">

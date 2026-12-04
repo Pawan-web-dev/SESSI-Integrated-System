@@ -39,7 +39,7 @@ export function LoginPage() {
   };
 
   useEffect(() => {
-    document.title = 'Employer Login | ESSI Sindh';
+    document.title = 'Employer Login | SESSI Sindh';
     if (flash) dispatch(setFlash(''));
     const t = setTimeout(() => loginIdRef.current?.focus(), 30);
     return () => clearTimeout(t);
