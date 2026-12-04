@@ -68,7 +68,7 @@ def get_document(a: Audit, document_id: int) -> AuditDocument:
 def audit_view(a: Audit) -> dict:
     have = {d.doc_type for d in a.documents}
     return {
-        'id': a.id, 'ref': a.ref, 'year': a.year, 'due_date': a.due_date, 'status': a.status, 'submitted_at': a.submitted_at,
+        'id': a.id, 'ref': a.ref, 'year': a.year, 'due_date': a.due_date, 'status': a.status, 'submitted_at': a.submitted_at, 'popup_enabled': a.popup_enabled,
         'documents': [{'id': d.id, 'doc_type': d.doc_type, 'label': AUDIT_DOCUMENTS.get(d.doc_type, d.doc_type), 'file_name': d.file_name,
                        'content_type': d.file.content_type, 'size': d.file.size, 'uploaded_at': d.created_at} for d in a.documents],
         'missing': [label for key, label in AUDIT_DOCUMENTS.items() if key not in have],
@@ -220,3 +220,60 @@ def pay(db: Session, a: Audit, channel: str, actor: str) -> Audit:
     audit_log(db, actor, 'audit.paid', 'audit', a.ref, {'total': a.total_due, 'channel': channel, 'reference': a.settlement_ref})
     db.commit()
     return a
+
+
+# ---------------------------------------------------------------- pop-up control
+def set_popup(db: Session, a: Audit, enabled: bool, actor: str) -> Audit:
+    """Show / hide the audit pop-up on this company's dashboard. The Annual Audit page is always available."""
+    a.popup_enabled = enabled
+    audit_log(db, actor, 'audit.popup_shown' if enabled else 'audit.popup_hidden', 'audit', a.ref, {})
+    db.commit()
+    return a
+
+
+def set_popup_for_year(db: Session, year: int | None, enabled: bool, actor: str) -> int:
+    """Show / hide the pop-up for every company's audit of a year (every year when `year` is None). Returns how many audits changed."""
+    stmt = select(Audit) if year is None else select(Audit).where(Audit.year == year)
+    rows = [a for a in db.scalars(stmt) if a.popup_enabled != enabled]
+    for a in rows:
+        a.popup_enabled = enabled
+    audit_log(db, actor, 'audit.popup_shown_all' if enabled else 'audit.popup_hidden_all', 'audit', f'year:{year or "all"}', {'updated': len(rows)})
+    db.commit()
+    return len(rows)
+
+
+# ---------------------------------------------------------------- extend the due date
+def extend_due_date(db: Session, a: Audit, new_due: date, actor: str) -> Audit:
+    """Give the company more time to upload the documents. Only while the documents are still pending."""
+    if a.status != DOCS_PENDING:
+        raise ServiceError('The due date can only be extended while the documents are pending.', 409)
+    if new_due <= a.due_date:
+        raise ServiceError(f'The new date must be after the current due date ({a.due_date:%d-%b-%Y}).')
+    _extend(db, a, new_due, actor)
+    db.commit()
+    return a
+
+
+def _extend(db: Session, a: Audit, new_due: date, actor: str) -> None:
+    old, a.due_date = a.due_date, new_due
+    user = a.employer.users[0] if a.employer.users else None
+    if user:
+        send_message(db, f'Audit {a.ref}: due date extended', f'ESSI Sindh: The due date for your annual audit {a.year} ({a.ref}) documents is extended '
+                     f'to {new_due:%d-%b-%Y}.', user.mobile, user.email, a.employer_id)
+    audit_log(db, actor, 'audit.extended', 'audit', a.ref, {'from': old.isoformat(), 'to': new_due.isoformat()})
+
+
+def extend_many(db: Session, year: int, new_due: date, audit_ids: list[int] | None, actor: str) -> tuple[int, int]:
+    """Extend the due date of every audit of a year (or only `audit_ids`). Returns (updated, skipped)."""
+    if new_due <= utcnow().date():
+        raise ServiceError('The new due date must be in the future.')
+    rows = list(db.scalars(select(Audit).where(Audit.year == year)))
+    if audit_ids is not None:
+        rows = [a for a in rows if a.id in set(audit_ids)]
+    updated = 0
+    for a in rows:
+        if a.status == DOCS_PENDING and new_due > a.due_date:
+            _extend(db, a, new_due, actor)
+            updated += 1
+    db.commit()
+    return updated, len(rows) - updated

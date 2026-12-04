@@ -236,6 +236,35 @@ def open_audits(body: AuditCreateIn, admin: CurrentAdmin, scope: CurrentScope, d
     return AuditCreatedOut(created=created, skipped=skipped)
 
 
+@router.post('/audits/popup', response_model=AuditPopupBulkOut, tags=['Admin – annual audits'])
+def set_popup_for_year(body: AuditPopupBulkIn, admin: CurrentAdmin, db: DB):
+    """Show or hide the audit pop-up for every company's audit of a year."""
+    return AuditPopupBulkOut(updated=audits.set_popup_for_year(db, body.year, body.enabled, admin_actor(admin)))
+
+
+@router.post('/audits/extend', response_model=AuditExtendManyOut, tags=['Admin – annual audits'])
+def extend_audits(body: AuditExtendManyIn, admin: CurrentAdmin, db: DB):
+    """Extend the documents due date for every audit of a year, or only for `audit_ids`. Submitted audits are skipped."""
+    updated, skipped = audits.extend_many(db, body.year, body.due_date, body.audit_ids, admin_actor(admin))
+    return AuditExtendManyOut(updated=updated, skipped=skipped)
+
+
+@router.post('/audits/{audit_id}/extend', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def extend_audit(audit_id: int, body: AuditExtendIn, admin: CurrentAdmin, db: DB):
+    """Extend the due date for the documents (only while they are pending). The company is notified."""
+    a = audits.get_audit(db, audit_id)
+    audits.extend_due_date(db, a, body.due_date, admin_actor(admin))
+    return audits.admin_detail(db, a)
+
+
+@router.post('/audits/{audit_id}/popup', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def set_audit_popup(audit_id: int, body: AuditPopupIn, admin: CurrentAdmin, db: DB):
+    """Show or hide the audit pop-up for one company. The company can still open the Annual Audit page."""
+    a = audits.get_audit(db, audit_id)
+    audits.set_popup(db, a, body.enabled, admin_actor(admin))
+    return audits.admin_detail(db, a)
+
+
 @router.get('/audits/{audit_id}', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
 def get_audit(audit_id: int, admin: CurrentAdmin, scope: CurrentScope, db: DB):
     """The audit with the contributions the company submitted and paid that year."""

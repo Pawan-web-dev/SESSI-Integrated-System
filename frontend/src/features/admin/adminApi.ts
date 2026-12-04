@@ -133,6 +133,22 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/audits/${id}/settle`, method: 'POST', body }),
       invalidatesTags: ['Audits'],
     }),
+    extendAudit: build.mutation<AdminAuditDetail, { id: number; due_date: string }>({
+      query: ({ id, due_date }) => ({ url: `/admin/audits/${id}/extend`, method: 'POST', body: { due_date } }),
+      invalidatesTags: ['Audits', 'Outbox'],
+    }),
+    extendAudits: build.mutation<{ updated: number; skipped: number }, { year: number; due_date: string; audit_ids?: number[] }>({
+      query: (body) => ({ url: '/admin/audits/extend', method: 'POST', body }),
+      invalidatesTags: ['Audits', 'Outbox'],
+    }),
+    setAuditPopup: build.mutation<AdminAuditDetail, { id: number; enabled: boolean }>({
+      query: ({ id, enabled }) => ({ url: `/admin/audits/${id}/popup`, method: 'POST', body: { enabled } }),
+      invalidatesTags: ['Audits'],
+    }),
+    setAuditsPopup: build.mutation<{ updated: number }, { year?: number; enabled: boolean }>({
+      query: (body) => ({ url: '/admin/audits/popup', method: 'POST', body }),
+      invalidatesTags: ['Audits'],
+    }),
     getPartnerKeys: build.query<PartnerKey[], void>({
       query: () => '/admin/partner-keys',
       providesTags: ['PartnerKeys'],
@@ -161,6 +177,6 @@ export const {
   useAddDependentMutation, useUpdateDependentMutation, useDeleteDependentMutation,
   useAdminLoginMutation, useChangeAdminPasswordMutation, useGetAdminProfileQuery, useUpdateAdminProfileMutation, useRequestAdminPasswordResetMutation, useConfirmAdminPasswordResetMutation, useGetAuditTrailQuery, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation, useReturnApplicationMutation,
   useRejectApplicationMutation, useGetChangeRequestsForReviewQuery, useDecideChangeRequestMutation,
-  useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation,
+  useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation, useExtendAuditMutation, useExtendAuditsMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation,
   useGetPartnerKeysQuery, useCreatePartnerKeyMutation, useRevokePartnerKeyMutation, useDeletePartnerKeyMutation, useCheckEligibilityMutation,
 } = adminApi;

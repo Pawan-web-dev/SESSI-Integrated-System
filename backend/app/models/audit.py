@@ -1,7 +1,7 @@
 """Annual audit of an establishment: documents it uploads, the auditor's assessment and any shortfall + penalty."""
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -35,6 +35,8 @@ class Audit(TimestampMixin, Base):
     due_date: Mapped[date] = mapped_column(Date)  # documents are due by this date
     status: Mapped[str] = mapped_column(String(20), default=DOCS_PENDING, index=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # ESSI switches this off to stop the audit pop-up on the company's dashboard (the Annual Audit page stays available)
+    popup_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default='1')
 
     # filled by the auditor
     assessed_contribution: Mapped[int | None] = mapped_column(Integer)  # what should have been paid for the year

@@ -556,6 +556,8 @@ export interface Audit {
   due_date: string;
   status: AuditStatus;
   submitted_at: string | null;
+  /** ESSI can hide the audit pop-up on the company dashboard */
+  popup_enabled: boolean;
   documents: AuditDocument[];
   missing: string[];
   assessed_contribution: number | null;
