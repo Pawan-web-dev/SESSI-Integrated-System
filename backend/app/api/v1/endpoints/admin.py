@@ -8,7 +8,7 @@ from app.models import AuditLog, Employer
 from app.models.change_request import PENDING_REVIEW
 from app.schemas.admin import AdminDashboardOut, AdminEmployerDetailOut, AdminEmployerOut, AdminWorkerDetailOut, AdminWorkerListOut
 from app.schemas.audit import (
-    AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditExtendIn, AuditPopupBulkIn, AuditPopupBulkOut, AuditPopupIn,
+    AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditExtendIn, AuditExtendManyIn, AuditExtendManyOut, AuditPopupBulkIn, AuditPopupBulkOut, AuditPopupIn,
     AuditReturnIn, AuditSettleIn,
 )
 from app.schemas.common import AdminLoginIn, AuditOut, Message, TokenOut
@@ -201,6 +201,13 @@ def open_audits(body: AuditCreateIn, admin: CurrentAdmin, db: DB):
 def set_popup_for_year(body: AuditPopupBulkIn, admin: CurrentAdmin, db: DB):
     """Show or hide the audit pop-up for every company's audit of a year."""
     return AuditPopupBulkOut(updated=audits.set_popup_for_year(db, body.year, body.enabled, admin_actor(admin)))
+
+
+@router.post('/audits/extend', response_model=AuditExtendManyOut, tags=['Admin – annual audits'])
+def extend_audits(body: AuditExtendManyIn, admin: CurrentAdmin, db: DB):
+    """Extend the documents due date for every audit of a year, or only for `audit_ids`. Submitted audits are skipped."""
+    updated, skipped = audits.extend_many(db, body.year, body.due_date, body.audit_ids, admin_actor(admin))
+    return AuditExtendManyOut(updated=updated, skipped=skipped)
 
 
 @router.post('/audits/{audit_id}/extend', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])

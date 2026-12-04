@@ -12,7 +12,7 @@ import { AuditDocCard } from '@/components/shared/AuditDocCard';
 import type { AdminAudit, AdminAuditDetail, AuditDocType } from '@/services/api/types';
 import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
-  useAssessAuditMutation, useExtendAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
+  useAssessAuditMutation, useExtendAuditMutation, useExtendAuditsMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
 } from '../adminApi';
 import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '../components/ui';
 
@@ -79,25 +79,54 @@ function PopupPill({ on }: { on: boolean }) {
   );
 }
 
+/** Checkbox list of companies (with search and select all). `picked` holds the chosen audit ids. */
+function CompanyChecklist({ audits, picked, onPicked, year, showPopup }: { audits: AdminAudit[]; picked: number[]; onPicked: (fn: (p: number[]) => number[]) => void; year: string; showPopup?: boolean }) {
+  const [term, setTerm] = useState('');
+  const shown = audits.filter((x) => `${x.employer_name} ${x.employer_no}`.toLowerCase().includes(term.trim().toLowerCase()));
+  const allShownPicked = shown.length > 0 && shown.every((x) => picked.includes(x.id));
+  const toggle = (id: number) => onPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggleShown = () => onPicked((p) => (allShownPicked ? p.filter((id) => !shown.some((x) => x.id === id)) : [...new Set([...p, ...shown.map((x) => x.id)])]));
+  if (!audits.length) return <div className="text-[12px] text-ink-muted">No company with a {year} audit to choose from.</div>;
+  return (
+    <>
+      <input className={INPUT + ' w-full'} placeholder="Search company…" aria-label="Search company" value={term} onChange={(e) => setTerm(e.target.value)} />
+      <label className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold cursor-pointer">
+        <input type="checkbox" className="w-4 h-4" checked={allShownPicked} onChange={toggleShown} disabled={!shown.length} />
+        Select all{term.trim() ? ' shown' : ''} ({shown.length})
+        <span className="ml-auto font-normal text-ink-muted">{audits.filter((x) => picked.includes(x.id)).length} selected</span>
+      </label>
+      <ul className="mt-2 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-auto">
+        {shown.map((x) => (
+          <li key={x.id}>
+            <label className={'flex items-center gap-2.5 rounded-lg border border-solid px-3 py-2 text-[13px] cursor-pointer ' + (picked.includes(x.id) ? 'bg-[#eaf6ee] border-[#9fd0ae]' : 'bg-white border-[#e3ece6]')}>
+              <input type="checkbox" className="w-4 h-4 flex-none" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold" title={x.employer_name}>{x.employer_name}</span>
+                <span className="block text-[12px] text-ink-muted">{x.employer_no}{showPopup ? '' : ' · due ' + formatDate(x.due_date)}</span>
+              </span>
+              <Badge status={x.status} />
+              {showPopup ? <PopupPill on={x.popup_enabled} /> : null}
+            </label>
+          </li>
+        ))}
+        {!shown.length ? <li className="text-[13px] text-ink-muted px-1">No company matches “{term}”.</li> : null}
+      </ul>
+    </>
+  );
+}
+
 /** Audit notification: show / hide the audit pop-up on every company's dashboard (one audit year), or send it to one company. */
 function PopupControl() {
   const [year, setYear] = useState(() => String(new Date().getFullYear() - 1));
   const [picked, setPicked] = useState<number[]>([]);
-  const [term, setTerm] = useState('');
   const [setPopupYear, yearState] = useSetAuditsPopupMutation();
   const [setPopup, oneState] = useSetAuditPopupMutation();
-  const [extend, extendState] = useExtendAuditMutation();
-  const [newDue, setNewDue] = useState('');
   const { data: all = [] } = useGetAdminAuditsQuery();
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
   const yearAudits = all.filter((x) => String(x.year) === year);
   const chosen = yearAudits.filter((x) => picked.includes(x.id));
-  const shown = yearAudits.filter((x) => `${x.employer_name} ${x.employer_no}`.toLowerCase().includes(term.trim().toLowerCase()));
-  const allShownPicked = shown.length > 0 && shown.every((x) => picked.includes(x.id));
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const toggleShown = () => setPicked((p) => (allShownPicked ? p.filter((id) => !shown.some((x) => x.id === id)) : [...new Set([...p, ...shown.map((x) => x.id)])]));
 
   const forAll = async (enabled: boolean) => {
     setMsg('');
@@ -122,17 +151,7 @@ function PopupControl() {
       setErr(errorMessage(e));
     }
   };
-  const extendSelected = async () => {
-    if (!chosen.length || !newDue) return;
-    setMsg('');
-    setErr('');
-    const results = await Promise.allSettled(chosen.map((x) => extend({ id: x.id, due_date: newDue }).unwrap()));
-    const ok = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-    if (ok) setMsg(`Due date extended to ${formatDate(newDue)} for ${ok} company audit(s). They were notified.`);
-    if (failed) setErr(`${results.length - ok} not changed: ${errorMessage(failed.reason)}`);
-  };
-  const busy = yearState.isLoading || oneState.isLoading || extendState.isLoading;
+  const busy = yearState.isLoading || oneState.isLoading;
 
   return (
     <Panel title="Audit notification">
@@ -155,48 +174,13 @@ function PopupControl() {
         <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
           <div className="font-bold text-[14px] text-[#10331d]">Selected companies</div>
           <p className="mt-1 mb-3 text-[12px] text-ink-muted">Tick the companies that have a {year} audit, then send or hide their pop-up together.</p>
-          {yearAudits.length ? (
-            <>
-              <input className={INPUT + ' w-full'} placeholder="Search company…" aria-label="Search company" value={term} onChange={(e) => setTerm(e.target.value)} />
-              <label className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold cursor-pointer">
-                <input type="checkbox" className="w-4 h-4" checked={allShownPicked} onChange={toggleShown} disabled={!shown.length} />
-                Select all{term.trim() ? ' shown' : ''} ({shown.length})
-                <span className="ml-auto font-normal text-ink-muted">{chosen.length} selected</span>
-              </label>
-              <ul className="mt-2 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-auto">
-                {shown.map((x) => (
-                  <li key={x.id}>
-                    <label className={'flex items-center gap-2.5 rounded-lg border border-solid px-3 py-2 text-[13px] cursor-pointer ' + (picked.includes(x.id) ? 'bg-[#eaf6ee] border-[#9fd0ae]' : 'bg-white border-[#e3ece6]')}>
-                      <input type="checkbox" className="w-4 h-4 flex-none" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold" title={x.employer_name}>{x.employer_name}</span>
-                        <span className="block text-[12px] text-ink-muted">{x.employer_no}</span>
-                      </span>
-                      <Badge status={x.status} />
-                      <PopupPill on={x.popup_enabled} />
-                    </label>
-                  </li>
-                ))}
-                {!shown.length ? <li className="text-[13px] text-ink-muted px-1">No company matches “{term}”.</li> : null}
-              </ul>
-            </>
-          ) : <div className="text-[12px] text-ink-muted">No company has a {year} audit yet. Open the audit first.</div>}
+          <CompanyChecklist audits={yearAudits} picked={picked} onPicked={setPicked} year={year} showPopup />
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <button className={BTN} disabled={busy || !chosen.length} onClick={() => void forSelected(true)}>
               {chosen.length > 1 ? `Send pop-up to ${chosen.length} companies` : 'Send pop-up'}
             </button>
             <button className={BTN_GHOST} disabled={busy || !chosen.length} onClick={() => void forSelected(false)}>Hide pop-up</button>
             {chosen.length ? <button type="button" className="bg-transparent border-0 p-0 text-ink-muted underline cursor-pointer text-[13px]" onClick={() => setPicked([])}>Clear selection</button> : null}
-          </div>
-          <div className="mt-4 pt-3 border-0 border-t border-solid border-[#e3ece6]">
-            <div className="font-bold text-[13px] text-[#10331d]">Extend due date for the selected companies</div>
-            <div className="mt-2 flex flex-wrap items-end gap-2.5">
-              <label className="flex flex-col gap-1 text-[12px]">New due date
-                <input className={INPUT} type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
-              </label>
-              <button className={BTN_GHOST} disabled={busy || !chosen.length || !newDue} onClick={() => void extendSelected()}>Extend date</button>
-            </div>
-            <div className="mt-1 text-[12px] text-ink-muted">Only audits still waiting for documents can be extended. Companies get an SMS and e-mail.</div>
           </div>
         </div>
       </div>
@@ -224,21 +208,81 @@ function OpenAudits() {
     }
   };
   return (
-    <Panel title="Open annual audit">
-      <p className="mt-0 mb-3 text-[13px] text-ink-muted">
-        Companies see a pop-up on their dashboard asking for the FBR report, bank statement, attendance of workers and SECP certificate.
-      </p>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
-        <label className="flex flex-col gap-1 text-[13px]">Audit year
-          <input className={INPUT + ' w-[110px]'} type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} required />
-        </label>
-        <label className="flex flex-col gap-1 text-[13px]">Documents due by
-          <input className={INPUT} type="date" value={due} onChange={(e) => setDue(e.target.value)} required />
-        </label>
-        <button className={BTN} disabled={isLoading || !due || !year}>{isLoading ? 'Opening…' : 'Open for all establishments'}</button>
-      </form>
-      <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
+    <Panel title="Annual audit">
+      <label className="flex flex-col gap-1 text-[13px] w-[110px]">Audit year
+        <input className={INPUT} type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} required />
+      </label>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
+          <div className="font-bold text-[14px] text-[#10331d]">Open annual audit</div>
+          <p className="mt-1 mb-3 text-[12px] text-ink-muted">
+            Companies see a pop-up on their dashboard asking for the FBR report, bank statement, attendance of workers and SECP certificate.
+          </p>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
+            <label className="flex flex-col gap-1 text-[13px]">Documents due by
+              <input className={INPUT} type="date" value={due} onChange={(e) => setDue(e.target.value)} required />
+            </label>
+            <button className={BTN} disabled={isLoading || !due || !year}>{isLoading ? 'Opening…' : 'Open for all establishments'}</button>
+          </form>
+          <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
+        </div>
+        <ExtendDueDate year={year} />
+      </div>
     </Panel>
+  );
+}
+
+/** Extend the documents due date for all companies of the year, or only for the ticked ones. */
+function ExtendDueDate({ year }: { year: string }) {
+  const { data: all = [] } = useGetAdminAuditsQuery();
+  const [extend, { isLoading }] = useExtendAuditsMutation();
+  const [scope, setScope] = useState<'all' | 'selected'>('all');
+  const [picked, setPicked] = useState<number[]>([]);
+  const [newDue, setNewDue] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  // only audits still waiting for documents can get more time
+  const pending = all.filter((x) => String(x.year) === year && x.status === 'Documents Pending');
+  const ids = pending.filter((x) => picked.includes(x.id)).map((x) => x.id);
+  const count = scope === 'all' ? pending.length : ids.length;
+
+  const submit = async () => {
+    setMsg('');
+    setErr('');
+    const who = scope === 'all' ? `all ${pending.length} companies still waiting for documents` : `${ids.length} selected company audit(s)`;
+    if (!window.confirm(`Extend the due date to ${formatDate(newDue)} for ${who}? Each company is notified by SMS / e-mail.`)) return;
+    try {
+      const r = await extend({ year: Number(year), due_date: newDue, ...(scope === 'selected' ? { audit_ids: ids } : {}) }).unwrap();
+      setMsg(`Due date extended to ${formatDate(newDue)} for ${r.updated} company audit(s).` + (r.skipped ? ` ${r.skipped} skipped (already submitted or already later).` : ''));
+      setPicked([]);
+    } catch (e) {
+      setErr(errorMessage(e));
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
+      <div className="font-bold text-[14px] text-[#10331d]">Extend due date</div>
+      <p className="mt-1 mb-3 text-[12px] text-ink-muted">Give companies more time to upload their {year} audit documents. Companies that already submitted are not changed.</p>
+      <div className="flex flex-wrap gap-4 text-[13px] font-semibold">
+        <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="extend-scope" checked={scope === 'all'} onChange={() => setScope('all')} />All companies ({pending.length})</label>
+        <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="extend-scope" checked={scope === 'selected'} onChange={() => setScope('selected')} />Selected companies</label>
+      </div>
+      {scope === 'selected' ? (
+        <div className="mt-3">
+          <CompanyChecklist audits={pending} picked={picked} onPicked={setPicked} year={year} />
+        </div>
+      ) : null}
+      <div className="mt-3 flex flex-wrap items-end gap-2.5">
+        <label className="flex flex-col gap-1 text-[12px]">New due date
+          <input className={INPUT} type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+        </label>
+        <button className={BTN} disabled={isLoading || !newDue || !count} onClick={() => void submit()}>
+          {isLoading ? 'Extending…' : count > 1 ? `Extend date for ${count} companies` : 'Extend date'}
+        </button>
+      </div>
+      <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
+    </div>
   );
 }
 

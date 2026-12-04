@@ -93,3 +93,13 @@ class AuditPopupBulkOut(BaseModel):
 
 class AuditExtendIn(BaseModel):
     due_date: date = Field(description='New due date for the documents; must be after the current one')
+
+
+class AuditExtendManyIn(AuditExtendIn):
+    year: int = Field(ge=2000, le=2100)
+    audit_ids: list[int] | None = Field(None, description='Only these audits; leave empty for every audit of the year')
+
+
+class AuditExtendManyOut(BaseModel):
+    updated: int
+    skipped: int = Field(description='Audits not changed: documents already submitted, or the date is not later than their current due date')

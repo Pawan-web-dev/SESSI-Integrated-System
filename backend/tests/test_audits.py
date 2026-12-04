@@ -126,3 +126,20 @@ def test_officer_can_extend_due_date(client, admin_headers):
     assert client.get(f'{API}/employer/audits', headers=h).json()[0]['due_date'] == '2100-06-30'
     _submit_all(client, h, a['id'])
     assert client.post(url, json={'due_date': '2100-12-31'}, headers=admin_headers).status_code == 409  # already submitted
+
+
+def test_extend_due_date_for_all_or_selected(client, admin_headers):
+    h, a = _setup(client, admin_headers)
+    _, h2 = register_and_approve(client, admin_headers, n=2)
+    client.post(f'{API}/admin/audits', json={'year': 2026, 'due_date': '2099-12-31', 'employer_id': None}, headers=admin_headers)  # opens the second company's audit
+    both = client.get(f'{API}/admin/audits', headers=admin_headers).json()
+    assert len(both) == 2
+    url = f'{API}/admin/audits/extend'
+    assert client.post(url, json={'year': 2026, 'due_date': '2000-01-01'}, headers=admin_headers).status_code == 400
+    r = client.post(url, json={'year': 2026, 'due_date': '2100-01-31', 'audit_ids': [a['id']]}, headers=admin_headers).json()
+    assert r == {'updated': 1, 'skipped': 0}
+    dues = {x['id']: x['due_date'] for x in client.get(f'{API}/admin/audits', headers=admin_headers).json()}
+    assert dues[a['id']] == '2100-01-31' and set(dues.values()) == {'2100-01-31', '2099-12-31'}
+    _submit_all(client, h, a['id'])  # submitted audits are skipped
+    assert client.post(url, json={'year': 2026, 'due_date': '2100-02-28'}, headers=admin_headers).json() == {'updated': 1, 'skipped': 1}
+    assert client.post(url, json={'year': 2026, 'due_date': '2100-02-28'}, headers=admin_headers).json() == {'updated': 0, 'skipped': 2}
