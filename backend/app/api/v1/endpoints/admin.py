@@ -7,7 +7,10 @@ from app.api.deps import DB, CurrentAdmin, admin_actor
 from app.models import AuditLog, Employer
 from app.models.change_request import PENDING_REVIEW
 from app.schemas.admin import AdminDashboardOut, AdminEmployerDetailOut, AdminEmployerOut, AdminWorkerDetailOut, AdminWorkerListOut
-from app.schemas.audit import AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditReturnIn, AuditSettleIn
+from app.schemas.audit import (
+    AdminAuditDetailOut, AdminAuditOut, AuditAssessIn, AuditCreatedOut, AuditCreateIn, AuditPopupBulkIn, AuditPopupBulkOut, AuditPopupIn,
+    AuditReturnIn, AuditSettleIn,
+)
 from app.schemas.common import AdminLoginIn, AuditOut, Message, TokenOut
 from app.schemas.employer import ChangeRequestDecisionIn, ChangeRequestOut, DependentIn, DependentOut
 from app.schemas.partner import EligibilityOut, PartnerKeyCreatedOut, PartnerKeyIn, PartnerKeyOut
@@ -192,6 +195,20 @@ def open_audits(body: AuditCreateIn, admin: CurrentAdmin, db: DB):
     """Open the annual audit of a year for one establishment, or (no employer_id) for every approved one."""
     created, skipped = audits.open_audits(db, body.year, body.due_date, body.employer_id, admin_actor(admin))
     return AuditCreatedOut(created=created, skipped=skipped)
+
+
+@router.post('/audits/popup', response_model=AuditPopupBulkOut, tags=['Admin – annual audits'])
+def set_popup_for_year(body: AuditPopupBulkIn, admin: CurrentAdmin, db: DB):
+    """Show or hide the audit pop-up for every company's audit of a year."""
+    return AuditPopupBulkOut(updated=audits.set_popup_for_year(db, body.year, body.enabled, admin_actor(admin)))
+
+
+@router.post('/audits/{audit_id}/popup', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])
+def set_audit_popup(audit_id: int, body: AuditPopupIn, admin: CurrentAdmin, db: DB):
+    """Show or hide the audit pop-up for one company. The company can still open the Annual Audit page."""
+    a = audits.get_audit(db, audit_id)
+    audits.set_popup(db, a, body.enabled, admin_actor(admin))
+    return audits.admin_detail(db, a)
 
 
 @router.get('/audits/{audit_id}', response_model=AdminAuditDetailOut, tags=['Admin – annual audits'])

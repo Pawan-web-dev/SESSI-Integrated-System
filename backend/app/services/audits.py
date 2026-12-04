@@ -65,7 +65,7 @@ def get_document(a: Audit, document_id: int) -> AuditDocument:
 def audit_view(a: Audit) -> dict:
     have = {d.doc_type for d in a.documents}
     return {
-        'id': a.id, 'ref': a.ref, 'year': a.year, 'due_date': a.due_date, 'status': a.status, 'submitted_at': a.submitted_at,
+        'id': a.id, 'ref': a.ref, 'year': a.year, 'due_date': a.due_date, 'status': a.status, 'submitted_at': a.submitted_at, 'popup_enabled': a.popup_enabled,
         'documents': [{'id': d.id, 'doc_type': d.doc_type, 'label': AUDIT_DOCUMENTS.get(d.doc_type, d.doc_type), 'file_name': d.file_name,
                        'content_type': d.file.content_type, 'size': d.file.size, 'uploaded_at': d.created_at} for d in a.documents],
         'missing': [label for key, label in AUDIT_DOCUMENTS.items() if key not in have],
@@ -217,3 +217,22 @@ def pay(db: Session, a: Audit, channel: str, actor: str) -> Audit:
     audit_log(db, actor, 'audit.paid', 'audit', a.ref, {'total': a.total_due, 'channel': channel, 'reference': a.settlement_ref})
     db.commit()
     return a
+
+
+# ---------------------------------------------------------------- pop-up control
+def set_popup(db: Session, a: Audit, enabled: bool, actor: str) -> Audit:
+    """Show / hide the audit pop-up on this company's dashboard. The Annual Audit page is always available."""
+    a.popup_enabled = enabled
+    audit_log(db, actor, 'audit.popup_shown' if enabled else 'audit.popup_hidden', 'audit', a.ref, {})
+    db.commit()
+    return a
+
+
+def set_popup_for_year(db: Session, year: int, enabled: bool, actor: str) -> int:
+    """Show / hide the pop-up for every company's audit of a year. Returns how many audits changed."""
+    rows = [a for a in db.scalars(select(Audit).where(Audit.year == year)) if a.popup_enabled != enabled]
+    for a in rows:
+        a.popup_enabled = enabled
+    audit_log(db, actor, 'audit.popup_shown_all' if enabled else 'audit.popup_hidden_all', 'audit', f'year:{year}', {'updated': len(rows)})
+    db.commit()
+    return len(rows)

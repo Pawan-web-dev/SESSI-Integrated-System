@@ -109,6 +109,14 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/audits/${id}/settle`, method: 'POST', body }),
       invalidatesTags: ['Audits'],
     }),
+    setAuditPopup: build.mutation<AdminAuditDetail, { id: number; enabled: boolean }>({
+      query: ({ id, enabled }) => ({ url: `/admin/audits/${id}/popup`, method: 'POST', body: { enabled } }),
+      invalidatesTags: ['Audits'],
+    }),
+    setAuditsPopup: build.mutation<{ updated: number }, { year: number; enabled: boolean }>({
+      query: (body) => ({ url: '/admin/audits/popup', method: 'POST', body }),
+      invalidatesTags: ['Audits'],
+    }),
     getPartnerKeys: build.query<PartnerKey[], void>({
       query: () => '/admin/partner-keys',
       providesTags: ['PartnerKeys'],
@@ -137,6 +145,6 @@ export const {
   useAddDependentMutation, useUpdateDependentMutation, useDeleteDependentMutation,
   useAdminLoginMutation, useGetApplicationsQuery, useGetApplicationQuery, usePostProgressMutation, useApproveApplicationMutation, useReturnApplicationMutation,
   useRejectApplicationMutation, useGetChangeRequestsForReviewQuery, useDecideChangeRequestMutation,
-  useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation,
+  useGetAdminAuditsQuery, useGetAdminAuditQuery, useOpenAuditsMutation, useAssessAuditMutation, useReturnAuditMutation, useSettleAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation,
   useGetPartnerKeysQuery, useCreatePartnerKeyMutation, useRevokePartnerKeyMutation, useDeletePartnerKeyMutation, useCheckEligibilityMutation,
 } = adminApi;

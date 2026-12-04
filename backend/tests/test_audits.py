@@ -102,3 +102,16 @@ def test_company_pays_audit_amount(client, admin_headers):
     assert r.status_code == 200, r.text
     assert r.json()['status'] == 'Settled' and r.json()['settlement_ref'].startswith('1L-')
     assert client.post(f'{API}/employer/audits/{a["id"]}/pay', json={'channel': '1Bill'}, headers=h).status_code == 409
+
+
+def test_officer_can_hide_and_show_popup(client, admin_headers):
+    h, a = _setup(client, admin_headers)
+    assert a['popup_enabled'] is True
+    r = client.post(f'{API}/admin/audits/{a["id"]}/popup', json={'enabled': False}, headers=admin_headers)
+    assert r.status_code == 200 and r.json()['popup_enabled'] is False
+    assert client.get(f'{API}/employer/audits', headers=h).json()[0]['popup_enabled'] is False
+    # whole year at once
+    assert client.post(f'{API}/admin/audits/popup', json={'year': 2026, 'enabled': False}, headers=admin_headers).json() == {'updated': 0}
+    assert client.post(f'{API}/admin/audits/popup', json={'year': 2026, 'enabled': True}, headers=admin_headers).json() == {'updated': 1}
+    assert client.get(f'{API}/employer/audits', headers=h).json()[0]['popup_enabled'] is True
+    assert client.post(f'{API}/admin/audits/popup', json={'year': 2025, 'enabled': False}, headers=admin_headers).json() == {'updated': 0}

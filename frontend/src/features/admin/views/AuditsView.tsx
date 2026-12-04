@@ -12,7 +12,7 @@ import { AuditDocCard } from '@/components/shared/AuditDocCard';
 import type { AdminAudit, AdminAuditDetail, AuditDocType } from '@/services/api/types';
 import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
-  useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSettleAuditMutation,
+  useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
 } from '../adminApi';
 import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '../components/ui';
 
@@ -33,6 +33,7 @@ function AuditList({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <div className="flex flex-col gap-5">
       <OpenAudits />
+      <PopupControl />
       <Panel title="Audits">
         <div className="flex gap-2 flex-wrap mb-4">
           {['', ...STATUSES].map((s) => (
@@ -45,7 +46,7 @@ function AuditList({ onOpen }: { onOpen: (id: number) => void }) {
         <div className="overflow-x-auto">
           <table className={TABLE}>
             <thead>
-              <tr>{['Audit', 'Establishment', 'Year', 'Due', 'Status', 'Total due', ''].map((h) => <th key={h} className={TH}>{h}</th>)}</tr>
+              <tr>{['Audit', 'Establishment', 'Year', 'Due', 'Status', 'Pop-up', 'Total due', ''].map((h) => <th key={h} className={TH}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map((a: AdminAudit) => (
@@ -55,6 +56,7 @@ function AuditList({ onOpen }: { onOpen: (id: number) => void }) {
                   <td className={TD}>{a.year}</td>
                   <td className={TD}>{formatDate(a.due_date)}</td>
                   <td className={TD}><Badge status={a.status} /></td>
+                  <td className={TD}><PopupPill on={a.popup_enabled} /></td>
                   <td className={TD}>{a.total_due ? pkr(a.total_due) : '-'}</td>
                   <td className={TD}><button className={BTN_GHOST} onClick={() => onOpen(a.id)}>Open</button></td>
                 </tr>
@@ -65,6 +67,49 @@ function AuditList({ onOpen }: { onOpen: (id: number) => void }) {
         </div>
       </Panel>
     </div>
+  );
+}
+
+function PopupPill({ on }: { on: boolean }) {
+  return (
+    <span className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap ' + (on ? 'bg-[#e6f4ea] text-[#1d6b3a]' : 'bg-[#f1f1f1] text-[#555]')}>
+      <span className={'w-1.5 h-1.5 rounded-full ' + (on ? 'bg-[#1d6b3a]' : 'bg-[#999]')} />
+      {on ? 'Showing' : 'Hidden'}
+    </span>
+  );
+}
+
+/** Show or hide the audit pop-up on every company's dashboard for one audit year. */
+function PopupControl() {
+  const [year, setYear] = useState(() => String(new Date().getFullYear() - 1));
+  const [setPopup, { isLoading }] = useSetAuditsPopupMutation();
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const run = async (enabled: boolean) => {
+    setMsg('');
+    setErr('');
+    try {
+      const r = await setPopup({ year: Number(year), enabled }).unwrap();
+      setMsg(r.updated ? `Pop-up ${enabled ? 'turned on' : 'turned off'} for ${r.updated} company audit(s) of ${year}.` : `Nothing to change: all ${year} audits already have the pop-up ${enabled ? 'on' : 'off'}.`);
+    } catch (e) {
+      setErr(errorMessage(e));
+    }
+  };
+  return (
+    <Panel title="Company pop-up">
+      <p className="mt-0 mb-3 text-[13px] text-ink-muted">
+        Turn the audit pop-up off or on in every company's dashboard. Companies can still open <b>Annual Audit</b> in their menu, upload documents and pay. You can also
+        control a single company from its audit.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-[13px]">Audit year
+          <input className={INPUT + ' w-[110px]'} type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} />
+        </label>
+        <button className={BTN_GHOST} disabled={isLoading || !year} onClick={() => void run(false)}>Hide pop-up for all companies</button>
+        <button className={BTN} disabled={isLoading || !year} onClick={() => void run(true)}>Show pop-up for all companies</button>
+      </div>
+      <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
+    </Panel>
   );
 }
 
@@ -121,6 +166,7 @@ function AuditBody({ a }: { a: AdminAuditDetail }) {
   const [assess, { isLoading: assessing }] = useAssessAuditMutation();
   const [sendBack, { isLoading: returning }] = useReturnAuditMutation();
   const [settle, { isLoading: settling }] = useSettleAuditMutation();
+  const [setPopup, { isLoading: togglingPopup }] = useSetAuditPopupMutation();
   const [assessed, setAssessed] = useState(a.assessed_contribution != null ? String(a.assessed_contribution) : String(a.declared_contribution));
   const [remarks, setRemarks] = useState('');
   const [reference, setReference] = useState('');
@@ -141,6 +187,13 @@ function AuditBody({ a }: { a: AdminAuditDetail }) {
   return (
     <>
       <Panel title={`${a.ref} · ${a.employer_name} · ${a.year}`} action={<Badge status={a.status} />}>
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-[#f5faf7] border border-solid border-[#e3ece6] px-3.5 py-2.5">
+          <span className="text-[13px] text-ink-muted">Pop-up on the company dashboard:</span>
+          <PopupPill on={a.popup_enabled} />
+          <button className={BTN_GHOST + ' !min-h-[34px] ml-auto'} disabled={togglingPopup} onClick={() => void run(() => setPopup({ id: a.id, enabled: !a.popup_enabled }).unwrap())}>
+            {a.popup_enabled ? 'Hide pop-up' : 'Show pop-up'}
+          </button>
+        </div>
         <div className="grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-2">
           <div><span className="text-ink-muted">Employer No.:</span> {a.employer_no}</div>
           <div><span className="text-ink-muted">Documents due:</span> {formatDate(a.due_date)}</div>

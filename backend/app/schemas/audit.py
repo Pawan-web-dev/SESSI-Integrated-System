@@ -23,6 +23,7 @@ class AuditOut(BaseModel):
     due_date: date
     status: str
     submitted_at: datetime | None
+    popup_enabled: bool = Field(description='Whether the audit pop-up is shown on the company dashboard')
     documents: list[AuditDocumentOut]
     missing: list[str] = Field(description='Labels of the documents still to upload')
     assessed_contribution: int | None
@@ -76,3 +77,15 @@ class AuditReturnIn(BaseModel):
 
 class AuditSettleIn(BaseModel):
     reference: str = Field(min_length=2, max_length=60, description='Challan / bank reference of the payment received')
+
+
+class AuditPopupIn(BaseModel):
+    enabled: bool
+
+
+class AuditPopupBulkIn(AuditPopupIn):
+    year: int = Field(ge=2000, le=2100, description='Applies to every audit of this year')
+
+
+class AuditPopupBulkOut(BaseModel):
+    updated: int
