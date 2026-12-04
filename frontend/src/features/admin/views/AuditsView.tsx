@@ -32,8 +32,8 @@ function AuditList({ onOpen }: { onOpen: (id: number) => void }) {
   const { data: rows = [], isFetching, error } = useGetAdminAuditsQuery(status || undefined, { pollingInterval: 60000 });
   return (
     <div className="flex flex-col gap-5">
-      <OpenAudits />
-      <PopupControl />
+      <OpenAudits onOpen={onOpen} />
+      <PopupControl onOpen={onOpen} />
       <Panel title="Audits">
         <div className="flex gap-2 flex-wrap mb-4">
           {['', ...STATUSES].map((s) => (
@@ -86,6 +86,8 @@ interface ChecklistRow {
   sub: string;
   status?: string;
   popup?: boolean;
+  /** opens the full audit screen of this company */
+  onOpen?: () => void;
 }
 
 /** Checkbox list (with search and select all). `picked` holds the chosen row ids. */
@@ -115,6 +117,11 @@ function CompanyChecklist({ rows, picked, onPicked, empty }: { rows: ChecklistRo
               </span>
               {x.status ? <Badge status={x.status} /> : null}
               {x.popup !== undefined ? <PopupPill on={x.popup} /> : null}
+              {x.onOpen ? (
+                <button type="button" className={BTN_GHOST + ' !min-h-[32px] !px-3 !text-[12px] flex-none'} title={`Open the full audit of ${x.name}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); x.onOpen?.(); }}>
+                  View
+                </button>
+              ) : null}
             </label>
           </li>
         ))}
@@ -128,7 +135,7 @@ function CompanyChecklist({ rows, picked, onPicked, empty }: { rows: ChecklistRo
  * Audit notification: show / hide the audit pop-up in company dashboards. A company sees one pop-up, so by default this works on
  * every audit year of the chosen companies; pick a single year to limit it.
  */
-function PopupControl() {
+function PopupControl({ onOpen }: { onOpen: (id: number) => void }) {
   const [year, setYear] = useState(''); // '' = every year
   const [picked, setPicked] = useState<number[]>([]); // employer ids
   const [setPopupYear, yearState] = useSetAuditsPopupMutation();
@@ -145,7 +152,11 @@ function PopupControl() {
     const waiting = rows.filter((x) => x.status === 'Documents Pending' || x.status === 'Payment Due');
     return { id, name: rows[0].employer_name, sub: `${rows[0].employer_no} · ${rows.length} audit${rows.length > 1 ? 's' : ''}${waiting.length ? ` · ${waiting.length} need action` : ''}`, popup: rows.some((x) => x.popup_enabled), rows };
   });
-  const checklistRows: ChecklistRow[] = companies.map(({ id, name, sub, popup }) => ({ id, name, sub, popup }));
+  const checklistRows: ChecklistRow[] = companies.map(({ id, name, sub, popup, rows }) => {
+    const newest = [...rows].sort((p, q) => q.year - p.year);
+    const target = newest.find((x) => x.status === 'Documents Pending' || x.status === 'Payment Due') ?? newest[0];
+    return { id, name, sub, popup, onOpen: () => onOpen(target.id) };
+  });
   const chosen = companies.filter((c) => picked.includes(c.id));
   const scopeText = year ? `the ${year} audit` : 'all audit years';
 
@@ -213,7 +224,7 @@ function PopupControl() {
   );
 }
 
-function OpenAudits() {
+function OpenAudits({ onOpen }: { onOpen: (id: number) => void }) {
   const [year, setYear] = useState(() => String(new Date().getFullYear() - 1)); // audit the year that just ended
   const [due, setDue] = useState('');
   const [openAudits, { isLoading }] = useOpenAuditsMutation();
@@ -250,14 +261,14 @@ function OpenAudits() {
           </form>
           <div className="mt-3"><Alert kind="success" message={msg} /><Alert kind="error" message={err} /></div>
         </div>
-        <ExtendDueDate year={year} />
+        <ExtendDueDate year={year} onOpen={onOpen} />
       </div>
     </Panel>
   );
 }
 
 /** Extend the documents due date for all companies of the year, or only for the ticked ones. */
-function ExtendDueDate({ year }: { year: string }) {
+function ExtendDueDate({ year, onOpen }: { year: string; onOpen: (id: number) => void }) {
   const { data: all = [] } = useGetAdminAuditsQuery();
   const [extend, { isLoading }] = useExtendAuditsMutation();
   const [scope, setScope] = useState<'all' | 'selected'>('all');
@@ -294,7 +305,7 @@ function ExtendDueDate({ year }: { year: string }) {
       </div>
       {scope === 'selected' ? (
         <div className="mt-3">
-          <CompanyChecklist rows={pending.map((x) => ({ id: x.id, name: x.employer_name, sub: `${x.employer_no} · due ${formatDate(x.due_date)}`, status: x.status }))} picked={picked} onPicked={setPicked} empty={`No company with a ${year} audit is waiting for documents.`} />
+          <CompanyChecklist rows={pending.map((x) => ({ id: x.id, name: x.employer_name, sub: `${x.employer_no} · due ${formatDate(x.due_date)}`, status: x.status, onOpen: () => onOpen(x.id) }))} picked={picked} onPicked={setPicked} empty={`No company with a ${year} audit is waiting for documents.`} />
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-end gap-2.5">
