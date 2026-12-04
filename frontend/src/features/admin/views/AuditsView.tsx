@@ -2,7 +2,7 @@
  * Admin: annual audits. Open the audit of a year for all (or one) establishments, review the four documents each company
  * uploads, enter the contribution that should have been paid, and settle any shortfall + penalty.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAppDispatch } from '@/app/hooks';
 import { Alert } from '@/components/ui/Alert';
 import { openDocument } from '@/features/documents/documentViewerSlice';
@@ -90,44 +90,80 @@ interface ChecklistRow {
   onOpen?: () => void;
 }
 
-/** Checkbox list (with search and select all). `picked` holds the chosen row ids. */
+/**
+ * Company picker: a field that stays closed until it is clicked, then opens a checklist (search + select all).
+ * `picked` holds the chosen row ids.
+ */
 function CompanyChecklist({ rows, picked, onPicked, empty }: { rows: ChecklistRow[]; picked: number[]; onPicked: (fn: (p: number[]) => number[]) => void; empty: string }) {
+  const [open, setOpen] = useState(false);
   const [term, setTerm] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const chosen = rows.filter((x) => picked.includes(x.id));
   const shown = rows.filter((x) => `${x.name} ${x.sub}`.toLowerCase().includes(term.trim().toLowerCase()));
   const allShownPicked = shown.length > 0 && shown.every((x) => picked.includes(x.id));
   const toggle = (id: number) => onPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const toggleShown = () => onPicked((p) => (allShownPicked ? p.filter((id) => !shown.some((x) => x.id === id)) : [...new Set([...p, ...shown.map((x) => x.id)])]));
   if (!rows.length) return <div className="text-[12px] text-ink-muted">{empty}</div>;
+
+  const summary = !chosen.length ? 'Click to choose companies' : chosen.length <= 2 ? chosen.map((x) => x.name).join(', ') : `${chosen[0].name}, ${chosen[1].name} +${chosen.length - 2} more`;
   return (
-    <>
-      <input className={INPUT + ' w-full'} placeholder="Search company…" aria-label="Search company" value={term} onChange={(e) => setTerm(e.target.value)} />
-      <label className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold cursor-pointer">
-        <input type="checkbox" className="w-4 h-4" checked={allShownPicked} onChange={toggleShown} disabled={!shown.length} />
-        Select all{term.trim() ? ' shown' : ''} ({shown.length})
-        <span className="ml-auto font-normal text-ink-muted">{rows.filter((x) => picked.includes(x.id)).length} selected</span>
-      </label>
-      <ul className="mt-2 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-auto">
-        {shown.map((x) => (
-          <li key={x.id}>
-            <label className={'flex items-center gap-2.5 rounded-lg border border-solid px-3 py-2 text-[13px] cursor-pointer ' + (picked.includes(x.id) ? 'bg-[#eaf6ee] border-[#9fd0ae]' : 'bg-white border-[#e3ece6]')}>
-              <input type="checkbox" className="w-4 h-4 flex-none" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold" title={x.name}>{x.name}</span>
-                <span className="block text-[12px] text-ink-muted">{x.sub}</span>
-              </span>
-              {x.status ? <Badge status={x.status} /> : null}
-              {x.popup !== undefined ? <PopupPill on={x.popup} /> : null}
-              {x.onOpen ? (
-                <button type="button" className={BTN_GHOST + ' !min-h-[32px] !px-3 !text-[12px] flex-none'} title={`Open the full audit of ${x.name}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); x.onOpen?.(); }}>
-                  View
-                </button>
-              ) : null}
-            </label>
-          </li>
-        ))}
-        {!shown.length ? <li className="text-[13px] text-ink-muted px-1">No company matches “{term}”.</li> : null}
-      </ul>
-    </>
+    <div ref={root}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={INPUT + ' w-full flex items-center gap-2 text-left cursor-pointer ' + (open ? '!border-essi-green' : '')}>
+        <span className={'flex-1 truncate ' + (chosen.length ? 'font-semibold text-[#17321f]' : 'text-ink-muted')}>{summary}</span>
+        {chosen.length ? <span className="flex-none rounded-full bg-essi-dark text-white text-[12px] font-bold px-2 py-0.5">{chosen.length}</span> : null}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={'flex-none transition-transform ' + (open ? 'rotate-180' : '')}><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open ? (
+        <div className="mt-2 rounded-xl border border-solid border-[#dcebe1] bg-white p-3 shadow-[0_6px_18px_rgba(16,51,29,.12)]">
+          <input className={INPUT + ' w-full'} placeholder="Search company…" aria-label="Search company" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
+          <label className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold cursor-pointer">
+            <input type="checkbox" className="w-4 h-4" checked={allShownPicked} onChange={toggleShown} disabled={!shown.length} />
+            Select all{term.trim() ? ' shown' : ''} ({shown.length})
+            <span className="ml-auto font-normal text-ink-muted">{chosen.length} selected</span>
+          </label>
+          <ul className="mt-2 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-auto">
+            {shown.map((x) => (
+              <li key={x.id}>
+                <label className={'flex items-center gap-2.5 rounded-lg border border-solid px-3 py-2 text-[13px] cursor-pointer ' + (picked.includes(x.id) ? 'bg-[#eaf6ee] border-[#9fd0ae]' : 'bg-white border-[#e3ece6]')}>
+                  <input type="checkbox" className="w-4 h-4 flex-none" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold" title={x.name}>{x.name}</span>
+                    <span className="block text-[12px] text-ink-muted">{x.sub}</span>
+                  </span>
+                  {x.status ? <Badge status={x.status} /> : null}
+                  {x.popup !== undefined ? <PopupPill on={x.popup} /> : null}
+                  {x.onOpen ? (
+                    <button type="button" className={BTN_GHOST + ' !min-h-[32px] !px-3 !text-[12px] flex-none'} title={`Open the full audit of ${x.name}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); x.onOpen?.(); }}>
+                      View
+                    </button>
+                  ) : null}
+                </label>
+              </li>
+            ))}
+            {!shown.length ? <li className="text-[13px] text-ink-muted px-1">No company matches “{term}”.</li> : null}
+          </ul>
+          <div className="mt-2 flex items-center justify-between">
+            <button type="button" className="bg-transparent border-0 p-0 text-ink-muted underline cursor-pointer text-[12px]" onClick={() => onPicked(() => [])} disabled={!chosen.length}>Clear selection</button>
+            <button type="button" className={BTN_GHOST + ' !min-h-[32px] !px-4 !text-[13px]'} onClick={() => setOpen(false)}>Done</button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
