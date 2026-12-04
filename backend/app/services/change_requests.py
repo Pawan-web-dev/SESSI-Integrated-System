@@ -14,6 +14,7 @@ from app.schemas.employer import ChangeRequestIn
 from app.services.errors import NotFound, ServiceError
 from app.services.master_data import directorate_for_district, division_of_district
 from app.services.notify import audit, send_message
+from app.services.scope import ALL, Scope
 
 
 def display_value(db: Session, field: str, value: str | None) -> str | None:
@@ -32,8 +33,10 @@ def request_view(db: Session, r: ChangeRequest) -> dict:
     }
 
 
-def list_requests(db: Session, employer: Employer | None = None, status: str | None = None) -> list[ChangeRequest]:
+def list_requests(db: Session, employer: Employer | None = None, status: str | None = None, scope: Scope = ALL) -> list[ChangeRequest]:
     stmt = select(ChangeRequest).order_by(ChangeRequest.id.desc())
+    if scope.limited:
+        stmt = scope.employers(stmt.join(Employer, Employer.id == ChangeRequest.employer_id))
     if employer:
         stmt = stmt.where(ChangeRequest.employer_id == employer.id)
     if status:
@@ -41,9 +44,9 @@ def list_requests(db: Session, employer: Employer | None = None, status: str | N
     return list(db.scalars(stmt))
 
 
-def get_request(db: Session, request_id: int, employer: Employer | None = None) -> ChangeRequest:
+def get_request(db: Session, request_id: int, employer: Employer | None = None, scope: Scope = ALL) -> ChangeRequest:
     r = db.get(ChangeRequest, request_id)
-    if not r or (employer and r.employer_id != employer.id):
+    if not r or (employer and r.employer_id != employer.id) or not scope.allows(db.get(Employer, r.employer_id)):
         raise NotFound('Change request not found.')
     return r
 

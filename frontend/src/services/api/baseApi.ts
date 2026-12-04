@@ -1,7 +1,7 @@
 /**
  * RTK Query base for every backend call. Features add their endpoints with `baseApi.injectEndpoints`.
  *
- * - Calls to /admin/* send the officer's token; all others send the employer's token (if signed in).
+ * - Calls to /admin/* and /super/* send the staff member's token; all others send the employer's token (if signed in).
  * - A 401 on a signed-in call ends that session (token expired), so the page sends the user to sign in.
  */
 import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
@@ -12,7 +12,10 @@ import { adminSignedOut, employerSignedOut } from '@/features/auth/authSlice';
 /** Backend address, e.g. http://localhost:8000/api/v1 (VITE_API_BASE_URL in frontend/.env). */
 export const API_BASE_URL = config.apiBaseUrl;
 
-const isAdminCall = (args: string | FetchArgs) => (typeof args === 'string' ? args : args.url).startsWith('/admin');
+const isAdminCall = (args: string | FetchArgs) => {
+  const url = typeof args === 'string' ? args : args.url;
+  return url.startsWith('/admin') || url.startsWith('/super');
+};
 
 const rawBaseQuery = fetchBaseQuery({ baseUrl: API_BASE_URL });
 
@@ -33,6 +36,6 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery,
-  tagTypes: ['Profile', 'Employees', 'Contributions', 'Challans', 'ChangeRequests', 'Notifications', 'Documents', 'Dashboard', 'Applications', 'Outbox', 'AdminDashboard', 'AdminEmployers', 'AdminWorkers', 'PartnerKeys', 'Audits'],
+  tagTypes: ['Profile', 'Employees', 'Contributions', 'Challans', 'ChangeRequests', 'Notifications', 'Documents', 'Dashboard', 'Applications', 'Outbox', 'AdminDashboard', 'AdminEmployers', 'AdminWorkers', 'PartnerKeys', 'Audits', 'SuperOverview', 'Directorates', 'Staff', 'AuditTrail', 'StaffProfile'],
   endpoints: () => ({}),
 });

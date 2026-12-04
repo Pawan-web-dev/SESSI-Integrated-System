@@ -6,7 +6,10 @@ export const ROUTES = {
   applicationSubmitted: '/welcome',
   correct: '/correct',
   inbox: '/inbox',
+  /** staff portals: one per kind of staff (see features/portal/roles.ts) */
   admin: '/admin',
+  directorate: '/directorate',
+  superAdmin: '/super',
   dashboard: '/dashboard',
 } as const;
 

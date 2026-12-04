@@ -12,6 +12,8 @@ const CorrectionPage = lazy(() => import('@/features/registration/pages/Correcti
 const ApplicationSubmittedPage = lazy(() => import('@/features/registration/pages/ApplicationSubmittedPage').then((m) => ({ default: m.ApplicationSubmittedPage })));
 const InboxPage = lazy(() => import('@/features/inbox/pages/InboxPage').then((m) => ({ default: m.InboxPage })));
 const AdminPage = lazy(() => import('@/features/admin/pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const DirectoratePage = lazy(() => import('@/features/admin/pages/DirectoratePage').then((m) => ({ default: m.DirectoratePage })));
+const SuperAdminPage = lazy(() => import('@/features/superadmin/pages/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage })));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 
 /** Application routes. A signed-in employer opening "/" goes straight to the dashboard. */
@@ -27,6 +29,8 @@ export default function App() {
         <Route path={ROUTES.correct} element={<CorrectionPage />} />
         <Route path={ROUTES.inbox} element={<InboxPage />} />
         <Route path={ROUTES.admin} element={<AdminPage />} />
+        <Route path={ROUTES.directorate} element={<DirectoratePage />} />
+        <Route path={ROUTES.superAdmin} element={<SuperAdminPage />} />
         <Route path={ROUTES.dashboard} element={<DashboardPage />} />
         <Route path="*" element={<Navigate to={ROUTES.login} replace />} />
       </Routes>
