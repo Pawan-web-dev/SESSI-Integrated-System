@@ -59,7 +59,7 @@ export function ContactLocationStep({ v }: ViewProps) {
             <label htmlFor={"ph"} className="font-semibold text-ink">
               {"Office phone"}
             </label>
-            <input id={"ph"} type={"text"} placeholder={"021-XXXXXXXX"} value={v.v_ph} onChange={v.h_ph} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"ph"} type={"text"} inputMode="numeric" placeholder={"021XXXXXXXX"} value={v.v_ph} onChange={v.h_ph} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label htmlFor={"wk"} className="font-semibold text-ink">
@@ -77,7 +77,7 @@ export function ContactLocationStep({ v }: ViewProps) {
                 {"*"}
               </span>
             </label>
-            <input id={"st"} type={"text"} placeholder={"DD/MM/YYYY"} value={v.v_st} onChange={v.h_st} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
+            <input id={"st"} type={"date"} placeholder={"DD/MM/YYYY"} value={v.v_st} onChange={v.h_st} className="py-0 px-3 min-h-[44px] border border-solid border-essi-input rounded-md text-[14px] box-border w-full bg-white font-[inherit]" />
           </div>
           <div className="flex flex-col gap-1.5 text-[14px]">
             <label className="font-semibold text-ink">
