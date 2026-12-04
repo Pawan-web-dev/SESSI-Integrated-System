@@ -541,6 +541,8 @@ export interface AuditDocument {
   doc_type: AuditDocType;
   label: string;
   file_name: string;
+  content_type: string;
+  size: number;
   uploaded_at: string;
 }
 export interface Audit {

@@ -11,6 +11,8 @@ class AuditDocumentOut(BaseModel):
     doc_type: str
     label: str
     file_name: str
+    content_type: str
+    size: int
     uploaded_at: datetime
 
 

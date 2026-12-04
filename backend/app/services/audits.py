@@ -67,7 +67,7 @@ def audit_view(a: Audit) -> dict:
     return {
         'id': a.id, 'ref': a.ref, 'year': a.year, 'due_date': a.due_date, 'status': a.status, 'submitted_at': a.submitted_at,
         'documents': [{'id': d.id, 'doc_type': d.doc_type, 'label': AUDIT_DOCUMENTS.get(d.doc_type, d.doc_type), 'file_name': d.file_name,
-                       'uploaded_at': d.created_at} for d in a.documents],
+                       'content_type': d.file.content_type, 'size': d.file.size, 'uploaded_at': d.created_at} for d in a.documents],
         'missing': [label for key, label in AUDIT_DOCUMENTS.items() if key not in have],
         'assessed_contribution': a.assessed_contribution, 'paid_contribution': a.paid_contribution, 'shortfall': a.shortfall,
         'penalty': a.penalty, 'total_due': a.total_due, 'remarks': a.remarks, 'settled_at': a.settled_at, 'settlement_ref': a.settlement_ref,
@@ -136,7 +136,7 @@ def upload_document(db: Session, a: Audit, doc_type: str, data: bytes, file_name
     stored = save_file(db, data, file_name, uploaded_by=actor, folder='audit')
     current = next((d for d in a.documents if d.doc_type == doc_type), None)
     if current:  # replacing: the old file stays in storage, the audit points at the new one
-        current.file, current.file_name = stored, stored.original_name
+        current.file, current.file_name, current.created_at = stored, stored.original_name, utcnow()
     else:
         a.documents.append(AuditDocument(doc_type=doc_type, file_name=stored.original_name, file=stored))
     audit_log(db, actor, 'audit.document_uploaded', 'audit', a.ref, {'doc_type': doc_type})

@@ -1,6 +1,7 @@
 /** Annual audit panels shared by the pop-up and the Annual Audit page. */
 import { useState } from 'react';
 import { useAppDispatch } from '@/app/hooks';
+import { AuditDocCard } from '@/components/shared/AuditDocCard';
 import { Alert } from '@/components/ui/Alert';
 import { openDocument } from '@/features/documents/documentViewerSlice';
 import { employerAuditDocumentUrl } from '@/services/api/files';
@@ -74,37 +75,19 @@ export function UploadDocuments({ audit, onClose }: { audit: Audit; onClose?: ()
           <b>ESSI sent this audit back:</b> {audit.remarks}
         </div>
       ) : null}
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {SLOTS.map((s) => {
           const doc = byType.get(s.type);
-          const busy = busyType === s.type;
           return (
-            <div key={s.type} className="rounded-lg border border-solid border-essi-line p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-semibold">
-                    {s.label} <span className="text-[#c00]">*</span>
-                  </div>
-                  <div className="text-[12px] text-ink-muted">{s.hint}</div>
-                </div>
-                <span className={'text-[12px] font-semibold rounded-full px-2.5 py-0.5 ' + (doc ? 'bg-[#e6f4ea] text-[#1d6b3a]' : 'bg-[#fff3e0] text-[#8a5300]')}>
-                  {busy ? 'Uploading…' : doc ? 'Uploaded' : 'Required'}
-                </span>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {doc ? (
-                  <button type="button" className="bg-transparent border-0 p-0 text-essi-green font-semibold underline cursor-pointer text-[13px] max-w-full truncate"
-                    onClick={() => void dispatch(openDocument({ path: employerAuditDocumentUrl(audit.id, doc.id), name: doc.file_name }))}>
-                    {doc.file_name}
-                  </button>
-                ) : null}
-                <label className={BTN_GHOST + (uploading ? ' opacity-60 pointer-events-none' : '')}>
+            <AuditDocCard key={s.type} type={s.type} label={s.label} hint={s.hint} file={doc} required busy={busyType === s.type}
+              onView={doc ? () => void dispatch(openDocument({ path: employerAuditDocumentUrl(audit.id, doc.id), name: doc.file_name })) : undefined}
+              action={
+                <label className={BTN_GHOST + ' !min-h-[36px] !px-3.5 !text-[13px]' + (uploading ? ' opacity-60 pointer-events-none' : '')}>
                   {doc ? 'Replace' : 'Choose file'}
                   <input type="file" accept={ACCEPT} className="sr-only" disabled={uploading} aria-label={`${s.label} file`}
                     onChange={(e) => { void pick(s.type, e.target.files?.[0]); e.target.value = ''; }} />
                 </label>
-              </div>
-            </div>
+              } />
           );
         })}
       </div>

@@ -8,7 +8,8 @@ import { Alert } from '@/components/ui/Alert';
 import { openDocument } from '@/features/documents/documentViewerSlice';
 import { errorMessage } from '@/services/api/errors';
 import { adminAuditDocumentUrl } from '@/services/api/files';
-import type { AdminAudit, AdminAuditDetail } from '@/services/api/types';
+import { AuditDocCard } from '@/components/shared/AuditDocCard';
+import type { AdminAudit, AdminAuditDetail, AuditDocType } from '@/services/api/types';
 import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
   useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSettleAuditMutation,
@@ -17,6 +18,7 @@ import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '
 
 const INPUT = 'min-h-[42px] px-3 border border-solid border-essi-input rounded-lg text-[14px] bg-white box-border';
 const STATUSES = ['Documents Pending', 'Under Review', 'Payment Due', 'Compliant', 'Settled'] as const;
+const DOC_ORDER: [AuditDocType, string][] = [['fbr', 'FBR report'], ['bank', 'Bank statement'], ['attendance', 'Attendance of workers'], ['secp', 'SECP certificate']];
 const pkr = (n: number | null | undefined) => 'PKR ' + formatAmount(n ?? 0);
 
 export function AuditsView() {
@@ -147,18 +149,16 @@ function AuditBody({ a }: { a: AdminAuditDetail }) {
         </div>
       </Panel>
 
-      <Panel title="Documents">
-        <ul className="m-0 pl-0 list-none flex flex-col gap-2">
-          {a.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-3">
-              <b className="min-w-[180px]">{d.label}</b>
-              <button className="bg-transparent border-0 p-0 text-essi-green font-semibold underline cursor-pointer text-[14px]"
-                onClick={() => void dispatch(openDocument({ path: adminAuditDocumentUrl(a.id, d.id), name: d.file_name }))}>{d.file_name}</button>
-              <small className="text-ink-muted">{formatDateTime(d.uploaded_at)}</small>
-            </li>
-          ))}
-          {a.missing.map((m) => <li key={m} className="text-[#8a5300]"><b className="min-w-[180px] inline-block">{m}</b> not uploaded yet</li>)}
-        </ul>
+      <Panel title="Documents" action={<span className="text-[13px] text-ink-muted">{a.documents.length} of 4 uploaded</span>}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {DOC_ORDER.map(([type, label]) => {
+            const d = a.documents.find((x) => x.doc_type === type);
+            return (
+              <AuditDocCard key={type} type={type} label={label} file={d} required
+                onView={d ? () => void dispatch(openDocument({ path: adminAuditDocumentUrl(a.id, d.id), name: d.file_name })) : undefined} />
+            );
+          })}
+        </div>
       </Panel>
 
       <Panel title={`Contributions for ${a.year}`}>
