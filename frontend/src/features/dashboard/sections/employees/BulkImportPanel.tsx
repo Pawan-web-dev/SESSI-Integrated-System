@@ -168,11 +168,6 @@ export function BulkImportPanel({ method, v }: { method: Method; v: ViewProps['v
           </div>
         ) : null}
       </div>
-      {method !== 'api' ? (
-        <p className="text-[12px] text-ink-soft mt-2 mb-0">
-          This is sample template
-        </p>
-      ) : null}
 
       {error ? (
         <div role="alert" className="mt-3 text-danger text-[14px] bg-danger-bg border border-solid border-[#f3b9b3] rounded-lg py-2.5 px-3.5">
