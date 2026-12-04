@@ -143,3 +143,12 @@ def test_extend_due_date_for_all_or_selected(client, admin_headers):
     _submit_all(client, h, a['id'])  # submitted audits are skipped
     assert client.post(url, json={'year': 2026, 'due_date': '2100-02-28'}, headers=admin_headers).json() == {'updated': 1, 'skipped': 1}
     assert client.post(url, json={'year': 2026, 'due_date': '2100-02-28'}, headers=admin_headers).json() == {'updated': 0, 'skipped': 2}
+
+
+def test_popup_for_every_year_at_once(client, admin_headers):
+    h, a = _setup(client, admin_headers)
+    client.post(f'{API}/admin/audits', json={'year': 2025, 'due_date': '2099-12-31'}, headers=admin_headers)  # a second audit for the same company
+    assert {x['popup_enabled'] for x in client.get(f'{API}/employer/audits', headers=h).json()} == {True}
+    assert client.post(f'{API}/admin/audits/popup', json={'enabled': False}, headers=admin_headers).json() == {'updated': 2}
+    assert {x['popup_enabled'] for x in client.get(f'{API}/employer/audits', headers=h).json()} == {False}
+    assert client.post(f'{API}/admin/audits/popup', json={'year': 2025, 'enabled': True}, headers=admin_headers).json() == {'updated': 1}

@@ -11,7 +11,7 @@ import { useGetAuditsQuery } from '../../employerApi';
 import { AuditCard } from './AuditPanels';
 
 export function AuditModal({ onOpenPage }: { onOpenPage: () => void }) {
-  const { data: audits = [] } = useGetAuditsQuery(undefined, { refetchOnFocus: true, pollingInterval: 60000 });
+  const { data: audits = [] } = useGetAuditsQuery(undefined, { refetchOnFocus: true, pollingInterval: 30000 });
   const [open, setOpen] = useState(true);
   // ESSI can switch the pop-up off per company (the Annual Audit page is still there)
   const shown = audits.filter((a) => a.popup_enabled);

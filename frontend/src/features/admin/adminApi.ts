@@ -121,7 +121,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, enabled }) => ({ url: `/admin/audits/${id}/popup`, method: 'POST', body: { enabled } }),
       invalidatesTags: ['Audits'],
     }),
-    setAuditsPopup: build.mutation<{ updated: number }, { year: number; enabled: boolean }>({
+    setAuditsPopup: build.mutation<{ updated: number }, { year?: number; enabled: boolean }>({
       query: (body) => ({ url: '/admin/audits/popup', method: 'POST', body }),
       invalidatesTags: ['Audits'],
     }),

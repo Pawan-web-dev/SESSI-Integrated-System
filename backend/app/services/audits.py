@@ -228,12 +228,13 @@ def set_popup(db: Session, a: Audit, enabled: bool, actor: str) -> Audit:
     return a
 
 
-def set_popup_for_year(db: Session, year: int, enabled: bool, actor: str) -> int:
-    """Show / hide the pop-up for every company's audit of a year. Returns how many audits changed."""
-    rows = [a for a in db.scalars(select(Audit).where(Audit.year == year)) if a.popup_enabled != enabled]
+def set_popup_for_year(db: Session, year: int | None, enabled: bool, actor: str) -> int:
+    """Show / hide the pop-up for every company's audit of a year (every year when `year` is None). Returns how many audits changed."""
+    stmt = select(Audit) if year is None else select(Audit).where(Audit.year == year)
+    rows = [a for a in db.scalars(stmt) if a.popup_enabled != enabled]
     for a in rows:
         a.popup_enabled = enabled
-    audit_log(db, actor, 'audit.popup_shown_all' if enabled else 'audit.popup_hidden_all', 'audit', f'year:{year}', {'updated': len(rows)})
+    audit_log(db, actor, 'audit.popup_shown_all' if enabled else 'audit.popup_hidden_all', 'audit', f'year:{year or "all"}', {'updated': len(rows)})
     db.commit()
     return len(rows)
 

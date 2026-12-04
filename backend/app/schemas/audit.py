@@ -84,7 +84,7 @@ class AuditPopupIn(BaseModel):
 
 
 class AuditPopupBulkIn(AuditPopupIn):
-    year: int = Field(ge=2000, le=2100, description='Applies to every audit of this year')
+    year: int | None = Field(None, ge=2000, le=2100, description='Applies to every audit of this year; leave empty for every year')
 
 
 class AuditPopupBulkOut(BaseModel):
