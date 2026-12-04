@@ -14,7 +14,7 @@ import { formatAmount, formatDate, formatDateTime } from '@/utils/format';
 import {
   useAssessAuditMutation, useGetAdminAuditQuery, useGetAdminAuditsQuery, useOpenAuditsMutation, useReturnAuditMutation, useSetAuditPopupMutation, useSetAuditsPopupMutation, useSettleAuditMutation,
 } from '../adminApi';
-import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, SearchableSelect, TABLE, TD, TH } from '../components/ui';
+import { Badge, BackButton, BTN, BTN_GHOST, Empty, Panel, TABLE, TD, TH } from '../components/ui';
 
 const INPUT = 'min-h-[42px] px-3 border border-solid border-essi-input rounded-lg text-[14px] bg-white box-border';
 const STATUSES = ['Documents Pending', 'Under Review', 'Payment Due', 'Compliant', 'Settled'] as const;
@@ -83,6 +83,7 @@ function PopupPill({ on }: { on: boolean }) {
 function PopupControl() {
   const [year, setYear] = useState(() => String(new Date().getFullYear() - 1));
   const [picked, setPicked] = useState<number[]>([]);
+  const [term, setTerm] = useState('');
   const [setPopupYear, yearState] = useSetAuditsPopupMutation();
   const [setPopup, oneState] = useSetAuditPopupMutation();
   const { data: all = [] } = useGetAdminAuditsQuery();
@@ -90,11 +91,11 @@ function PopupControl() {
   const [err, setErr] = useState('');
 
   const yearAudits = all.filter((x) => String(x.year) === year);
-  const chosen = picked.map((id) => yearAudits.find((x) => x.id === id)).filter((x): x is AdminAudit => !!x);
-  // companies not added yet
-  const options: [string, string][] = [['', '— Add a company —'], ...yearAudits.filter((x) => !picked.includes(x.id)).map((x) => [String(x.id), `${x.employer_name} (${x.employer_no})`] as [string, string])];
-  const add = (v: string) => v && setPicked((p) => [...p, Number(v)]);
-  const addAll = () => setPicked(yearAudits.map((x) => x.id));
+  const chosen = yearAudits.filter((x) => picked.includes(x.id));
+  const shown = yearAudits.filter((x) => `${x.employer_name} ${x.employer_no}`.toLowerCase().includes(term.trim().toLowerCase()));
+  const allShownPicked = shown.length > 0 && shown.every((x) => picked.includes(x.id));
+  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggleShown = () => setPicked((p) => (allShownPicked ? p.filter((id) => !shown.some((x) => x.id === id)) : [...new Set([...p, ...shown.map((x) => x.id)])]));
 
   const forAll = async (enabled: boolean) => {
     setMsg('');
@@ -141,29 +142,39 @@ function PopupControl() {
         </div>
         <div className="rounded-xl border border-solid border-[#e3ece6] bg-[#f9fbfa] p-4">
           <div className="font-bold text-[14px] text-[#10331d]">Selected companies</div>
-          <p className="mt-1 mb-3 text-[12px] text-ink-muted">Add one or more companies that have a {year} audit, then send or hide their pop-up together.</p>
-          <SearchableSelect label="Add company" value="" onChange={add} options={options} placeholder="Search company…" />
+          <p className="mt-1 mb-3 text-[12px] text-ink-muted">Tick the companies that have a {year} audit, then send or hide their pop-up together.</p>
           {yearAudits.length ? (
-            <button type="button" className="mt-2 bg-transparent border-0 p-0 text-essi-green font-semibold underline cursor-pointer text-[12px]" onClick={addAll}>Add all {yearAudits.length} companies</button>
-          ) : <div className="mt-2 text-[12px] text-ink-muted">No company has a {year} audit yet. Open the audit first.</div>}
-          {chosen.length ? (
-            <ul className="mt-3 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[220px] overflow-auto">
-              {chosen.map((x) => (
-                <li key={x.id} className="flex items-center gap-2 rounded-lg bg-white border border-solid border-[#e3ece6] px-3 py-1.5 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate font-semibold" title={x.employer_name}>{x.employer_name}</span>
-                  <Badge status={x.status} />
-                  <PopupPill on={x.popup_enabled} />
-                  <button type="button" aria-label={`Remove ${x.employer_name}`} className="bg-transparent border-0 text-[18px] leading-none text-ink-muted cursor-pointer px-1" onClick={() => setPicked((p) => p.filter((id) => id !== x.id))}>×</button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+            <>
+              <input className={INPUT + ' w-full'} placeholder="Search company…" aria-label="Search company" value={term} onChange={(e) => setTerm(e.target.value)} />
+              <label className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold cursor-pointer">
+                <input type="checkbox" className="w-4 h-4" checked={allShownPicked} onChange={toggleShown} disabled={!shown.length} />
+                Select all{term.trim() ? ' shown' : ''} ({shown.length})
+                <span className="ml-auto font-normal text-ink-muted">{chosen.length} selected</span>
+              </label>
+              <ul className="mt-2 mb-0 pl-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-auto">
+                {shown.map((x) => (
+                  <li key={x.id}>
+                    <label className={'flex items-center gap-2.5 rounded-lg border border-solid px-3 py-2 text-[13px] cursor-pointer ' + (picked.includes(x.id) ? 'bg-[#eaf6ee] border-[#9fd0ae]' : 'bg-white border-[#e3ece6]')}>
+                      <input type="checkbox" className="w-4 h-4 flex-none" checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold" title={x.employer_name}>{x.employer_name}</span>
+                        <span className="block text-[12px] text-ink-muted">{x.employer_no}</span>
+                      </span>
+                      <Badge status={x.status} />
+                      <PopupPill on={x.popup_enabled} />
+                    </label>
+                  </li>
+                ))}
+                {!shown.length ? <li className="text-[13px] text-ink-muted px-1">No company matches “{term}”.</li> : null}
+              </ul>
+            </>
+          ) : <div className="text-[12px] text-ink-muted">No company has a {year} audit yet. Open the audit first.</div>}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <button className={BTN} disabled={busy || !chosen.length} onClick={() => void forSelected(true)}>
-              {chosen.length > 1 ? `Send pop-up to ${chosen.length} companies` : 'Send pop-up to this company'}
+              {chosen.length > 1 ? `Send pop-up to ${chosen.length} companies` : 'Send pop-up'}
             </button>
             <button className={BTN_GHOST} disabled={busy || !chosen.length} onClick={() => void forSelected(false)}>Hide pop-up</button>
-            {chosen.length ? <button type="button" className="bg-transparent border-0 p-0 text-ink-muted underline cursor-pointer text-[13px]" onClick={() => setPicked([])}>Clear</button> : null}
+            {chosen.length ? <button type="button" className="bg-transparent border-0 p-0 text-ink-muted underline cursor-pointer text-[13px]" onClick={() => setPicked([])}>Clear selection</button> : null}
           </div>
         </div>
       </div>
