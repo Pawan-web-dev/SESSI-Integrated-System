@@ -9,6 +9,10 @@ export interface TokenResponse {
   name: string;
   employer_no: string | null;
   role: string | null;
+  /** staff sign-in only */
+  directorate_code?: string | null;
+  directorate_name?: string | null;
+  must_change_password?: boolean;
 }
 
 export interface Message {
@@ -573,4 +577,79 @@ export interface AdminAuditDetail extends AdminAudit {
   paid_contribution_now: number;
   months: { month: string; amount: number; paid: boolean }[];
   penalty_rate: number;
+}
+
+/* ---------------------------------------------------------------- super admin */
+export interface Directorate {
+  code: string;
+  name: string;
+  active: boolean;
+  districts: string[];
+  establishments: number;
+  pending_applications: number;
+  staff: number;
+}
+export interface DirectorateInput {
+  code: string;
+  name: string;
+  districts: string[];
+}
+export interface StaffAccount {
+  id: number;
+  username: string;
+  full_name: string;
+  role: 'super_admin' | 'admin' | 'officer' | 'directorate';
+  directorate_code: string | null;
+  directorate_name: string | null;
+  email: string | null;
+  mobile: string | null;
+  active: boolean;
+  must_change_password: boolean;
+  /** too many wrong passwords: locked for a short time */
+  locked: boolean;
+  last_login_at: string | null;
+  created_at: string;
+}
+/** Returned once when an account is created or its password reset. */
+export interface StaffIssued extends StaffAccount {
+  temporary_password: string;
+}
+export interface StaffInput {
+  username: string;
+  full_name: string;
+  role: 'directorate' | 'admin' | 'officer';
+  directorate_code: string | null;
+  email: string;
+  mobile?: string | null;
+}
+export interface SuperOverview {
+  directorates: number;
+  active_directorates: number;
+  staff_accounts: number;
+  establishments: number;
+  pending_applications: number;
+  employees: number;
+  partner_keys_active: number;
+  per_directorate: { code: string; name: string; active: boolean; establishments: number; pending_applications: number; employees: number; staff: number }[];
+}
+export interface AuditTrailEntry {
+  actor: string;
+  action: string;
+  entity: string;
+  entity_id: string;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+/** The signed-in staff member (any portal). */
+export interface AdminProfile {
+  username: string;
+  name: string;
+  role: string;
+  directorate_code: string | null;
+  directorate_name: string | null;
+  must_change_password: boolean;
+  email: string | null;
+  mobile: string | null;
+  last_login_at: string | null;
 }

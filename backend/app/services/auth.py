@@ -166,10 +166,126 @@ def change_password(db: Session, user: EmployerUser, current: str, new: str) -> 
 
 
 # ---------------------------------------------------------------- admin login
+def _lock_if_needed(db: Session, admin: AdminUser, now) -> str | None:
+    """Count one more wrong attempt. Returns the "locked" message when this attempt locks the account."""
+    admin.failed_logins += 1
+    if admin.failed_logins >= settings.max_login_attempts:
+        admin.failed_logins = 0
+        admin.locked_until = now + timedelta(seconds=settings.login_lock_seconds)
+        # a reset code that may be guessed is worth nothing after a lock
+        for row in db.scalars(select(OneTimeCode).where(OneTimeCode.purpose == 'admin_reset', OneTimeCode.target == str(admin.id), OneTimeCode.used_at.is_(None))):
+            row.used_at = now
+        return f'Too many failed attempts. Try again in {settings.login_lock_seconds} seconds.'
+    return None
+
+
+def _check_not_locked(admin: AdminUser | None, now) -> None:
+    if admin and admin.locked_until and as_utc(admin.locked_until) > now:
+        seconds = int((as_utc(admin.locked_until) - now).total_seconds()) + 1
+        raise ServiceError(f'Too many failed attempts. Try again in {seconds} seconds.', 429)
+
+
 def login_admin(db: Session, username: str, password: str) -> tuple[str, AdminUser]:
-    admin = db.scalars(select(AdminUser).where(AdminUser.username == username.strip().lower(), AdminUser.active.is_(True))).first()
-    if not admin or not verify_password(password, admin.password_hash):
+    admin = db.scalars(select(AdminUser).where(AdminUser.username == username.strip().lower())).first()
+    now = utcnow()
+    _check_not_locked(admin, now)
+    if not admin or not admin.active or not verify_password(password, admin.password_hash):
+        if admin and admin.active:
+            locked = _lock_if_needed(db, admin, now)
+            left = settings.max_login_attempts - admin.failed_logins
+            db.commit()
+            if locked:
+                raise ServiceError(locked, 429)
+            raise ServiceError(f'Wrong admin ID or password. {left} attempt{"" if left == 1 else "s"} remaining.', 401)
         raise ServiceError('Wrong admin ID or password.', 401)
+    if admin.role == 'directorate':
+        if not admin.directorate_code:
+            raise ServiceError('Your account is not assigned to a Directorate. Please contact the super admin.', 403)
+        if not admin.directorate.active:
+            raise ServiceError('Your Directorate is not active. Please contact the super admin.', 403)
+    admin.failed_logins = 0
+    admin.locked_until = None
+    admin.last_login_at = now
     audit(db, f'admin:{admin.username}', 'login', 'admin_user', admin.id)
     db.commit()
-    return create_token(str(admin.id), 'admin', settings.access_token_minutes, {'role': admin.role}), admin
+    return admin_token(admin), admin
+
+
+def admin_token(admin: AdminUser) -> str:
+    return create_token(str(admin.id), 'admin', settings.access_token_minutes, {'role': admin.role})
+
+
+def request_admin_password_reset(db: Session, username: str) -> None:
+    """Send a reset code to the e-mail / mobile on the account. The answer is the same whether or not the account exists."""
+    admin = db.scalars(select(AdminUser).where(AdminUser.username == username.strip().lower(), AdminUser.active.is_(True))).first()
+    now = utcnow()
+    if admin and (admin.email or admin.mobile) and not (admin.locked_until and as_utc(admin.locked_until) > now):
+        code = create_code(db, 'admin_reset', str(admin.id))
+        send_message(db, 'Password reset code',
+                     f'ESSI Sindh: Your staff portal password reset code is {code}. It is valid for {settings.otp_minutes} minutes. Do not share it with anyone.',
+                     admin.mobile, admin.email)
+        audit(db, f'admin:{admin.username}', 'password.reset_requested', 'admin_user', admin.id)
+    db.commit()
+
+
+def reset_admin_password(db: Session, username: str, code: str, new_password: str) -> None:
+    admin = db.scalars(select(AdminUser).where(AdminUser.username == username.strip().lower(), AdminUser.active.is_(True))).first()
+    now = utcnow()
+    _check_not_locked(admin, now)
+    problem = password_problem(new_password)  # checked first, so a weak password does not use up the code
+    if problem:
+        raise ServiceError(problem)
+    if not admin or not use_code(db, 'admin_reset', str(admin.id), code):
+        if admin:
+            locked = _lock_if_needed(db, admin, now)
+            db.commit()
+            if locked:
+                raise ServiceError(locked, 429)
+        raise ServiceError('The code is incorrect or has expired.')
+    admin.password_hash = hash_password(new_password)
+    admin.must_change_password = False
+    admin.password_changed_at = now
+    admin.failed_logins = 0
+    admin.locked_until = None
+    audit(db, f'admin:{admin.username}', 'password.reset', 'admin_user', admin.id)
+    db.commit()
+
+
+def update_own_profile(db: Session, admin: AdminUser, current_password: str, full_name: str | None, email: str | None, mobile: str | None) -> AdminUser:
+    """A staff member changes their own name, e-mail or mobile number (they confirm with their password)."""
+    if not verify_password(current_password, admin.password_hash):
+        raise ServiceError('Your current password is not correct.')
+    changes: dict = {}
+    if full_name and full_name.strip() != admin.full_name:
+        admin.full_name = changes['full_name'] = full_name.strip()
+    if email is not None and email.strip().lower() != (admin.email or ''):
+        new = email.strip().lower() or None
+        if new and db.scalars(select(AdminUser.id).where(AdminUser.email == new, AdminUser.id != admin.id)).first():
+            raise ServiceError('This e-mail address is already used by another account.', 409)
+        admin.email = changes['email'] = new
+    if mobile is not None:
+        new_mobile = format_mobile(mobile) if mobile.strip() else None
+        if mobile.strip() and not new_mobile:
+            raise ServiceError('Enter a valid mobile number, for example 0300-1234567.')
+        if new_mobile != admin.mobile:
+            admin.mobile = changes['mobile'] = new_mobile
+    if changes:
+        audit(db, f'admin:{admin.username}', 'profile.updated', 'admin_user', admin.id, {'changed': list(changes)})
+        db.commit()
+    return admin
+
+
+def change_admin_password(db: Session, admin: AdminUser, current: str, new: str) -> None:
+    """Staff choose their own password; this also ends the "must change" state after the super admin issued or reset one."""
+    if not verify_password(current, admin.password_hash):
+        raise ServiceError('Your current password is not correct.')
+    if new == current:
+        raise ServiceError('New password must be different from the current password.')
+    problem = password_problem(new)
+    if problem:
+        raise ServiceError(problem)
+    admin.password_hash = hash_password(new)
+    admin.must_change_password = False
+    admin.password_changed_at = utcnow()  # every other session of this account is signed out; the caller gets a fresh token
+    audit(db, f'admin:{admin.username}', 'password.changed', 'admin_user', admin.id)
+    db.commit()

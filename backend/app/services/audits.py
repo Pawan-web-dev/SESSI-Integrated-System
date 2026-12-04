@@ -27,6 +27,7 @@ from app.services.errors import NotFound, ServiceError
 from app.services.files import save_file
 from app.services.formatting import month_label
 from app.services.notify import audit as audit_log, send_message
+from app.services.scope import ALL, Scope
 
 
 # ---------------------------------------------------------------- lookup
@@ -38,8 +39,10 @@ def _ref(db: Session) -> str:
             return ref
 
 
-def list_audits(db: Session, employer: Employer | None = None, status: str | None = None) -> list[Audit]:
+def list_audits(db: Session, employer: Employer | None = None, status: str | None = None, scope: Scope = ALL) -> list[Audit]:
     stmt = select(Audit).order_by(Audit.year.desc(), Audit.id.desc())
+    if scope.limited:
+        stmt = scope.employers(stmt.join(Employer, Employer.id == Audit.employer_id))
     if employer:
         stmt = stmt.where(Audit.employer_id == employer.id)
     if status:
@@ -47,9 +50,9 @@ def list_audits(db: Session, employer: Employer | None = None, status: str | Non
     return list(db.scalars(stmt))
 
 
-def get_audit(db: Session, audit_id: int, employer: Employer | None = None) -> Audit:
+def get_audit(db: Session, audit_id: int, employer: Employer | None = None, scope: Scope = ALL) -> Audit:
     a = db.get(Audit, audit_id)
-    if not a or (employer and a.employer_id != employer.id):
+    if not a or (employer and a.employer_id != employer.id) or not scope.allows(db.get(Employer, a.employer_id)):
         raise NotFound('Audit not found.')
     return a
 
@@ -98,17 +101,17 @@ def admin_detail(db: Session, a: Audit) -> dict:
 
 
 # ---------------------------------------------------------------- ESSI opens audits
-def open_audits(db: Session, year: int, due_date: date, employer_id: int | None, actor: str) -> tuple[int, int]:
+def open_audits(db: Session, year: int, due_date: date, employer_id: int | None, actor: str, scope: Scope = ALL) -> tuple[int, int]:
     """Create the audit for one establishment, or for every approved one. Returns (created, skipped)."""
     if due_date < utcnow().date():
         raise ServiceError('The due date cannot be in the past.')
     if employer_id is not None:
         employer = db.get(Employer, employer_id)
-        if not employer or employer.status != APPROVED:
+        if not scope.allows(employer) or employer.status != APPROVED:
             raise ServiceError('Choose an approved establishment.')
         targets = [employer]
     else:
-        targets = list(db.scalars(select(Employer).where(Employer.status == APPROVED)))
+        targets = list(db.scalars(scope.employers(select(Employer)).where(Employer.status == APPROVED)))
     existing = set(db.scalars(select(Audit.employer_id).where(Audit.year == year)))
     created = 0
     for employer in targets:

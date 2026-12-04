@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     admin_username: str = 'admin'
     admin_name: str = 'ESSI Administrator'
     admin_password: str = ''
+    # The system owner (super admin). Created at start-up when no super admin exists yet and a password is set; the account must choose its
+    # own password at the first sign-in, after which SUPER_ADMIN_PASSWORD should be removed from .env.
+    super_admin_username: str = 'superadmin'
+    super_admin_name: str = 'Super Administrator'
+    super_admin_password: str = ''
+    super_admin_email: str = ''
 
     # E-mail (SMTP). Leave SMTP_HOST empty to keep e-mails in the outbox only.
     smtp_host: str = ''
